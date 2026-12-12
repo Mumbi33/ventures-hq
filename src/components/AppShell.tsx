@@ -5,12 +5,19 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3, CalendarCheck, ClipboardList, Home, LogOut, Menu, Plus, Settings, Trophy, X, AlertCircle, Eye,
-  CheckSquare, Lightbulb, FolderPlus,
+  CheckSquare, Lightbulb, FolderPlus, Target,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { FormsProvider, useForms } from "./forms";
 import { VentureIcon } from "./VentureIcon";
 import { Button, Card, Spinner, cn, themeOf } from "./ui";
+
+/** Tasks & Planning covers /planning, /tasks and /projects. */
+function sectionActive(pathname: string, href: string) {
+  if (href === "/") return pathname === "/";
+  if (href === "/planning") return ["/planning", "/tasks", "/projects"].some((p) => pathname.startsWith(p));
+  return pathname.startsWith(href);
+}
 
 interface NavItem {
   href: string;
@@ -32,7 +39,7 @@ function useNav(): { main: NavItem[]; ventures: NavItem[]; later: NavItem[] } {
       .sort((a, b) => a.sort_order - b.sort_order)
       .map((v) => ({ href: `/ventures/${v.slug}`, label: v.name, icon: <VentureIcon icon={v.icon} size={18} />, color: v.color })),
     later: [
-      { href: "/tasks", label: "Tasks & Planning", icon: <ClipboardList size={18} /> },
+      { href: "/planning", label: "Tasks & Planning", icon: <ClipboardList size={18} /> },
       { href: "/analytics", label: "Analytics & Progress", icon: <BarChart3 size={18} />, phase: 3 },
       { href: "/reviews", label: "Quarterly Reviews", icon: <CalendarCheck size={18} />, phase: 3 },
       { href: "/wins", label: "Wins & Milestones", icon: <Trophy size={18} /> },
@@ -70,7 +77,7 @@ function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean;
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const nav = useNav();
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string) => sectionActive(pathname, href);
   return (
     <nav className="flex flex-col gap-1" aria-label="Main">
       {nav.main.map((i) => <NavLink key={i.href} item={i} active={isActive(i.href)} onNavigate={onNavigate} />)}
@@ -92,9 +99,10 @@ function Brand() {
 }
 
 function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { openTask, openWin, openProject, openIdea } = useForms();
+  const { openTask, openWin, openProject, openIdea, openGoal } = useForms();
   if (!open) return null;
   const items = [
+    { label: "Set a goal", icon: <Target size={18} />, run: () => openGoal() },
     { label: "Add a task", icon: <CheckSquare size={18} />, run: () => openTask() },
     { label: "Record a win", icon: <Trophy size={18} />, run: () => openWin() },
     { label: "Create a project", icon: <FolderPlus size={18} />, run: () => openProject() },
@@ -174,7 +182,7 @@ function Shell({ children }: { children: ReactNode }) {
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-sand bg-ivory/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur lg:hidden" aria-label="Mobile">
         {[
           { href: "/", label: "Home", icon: <Home size={20} /> },
-          { href: "/tasks", label: "Tasks", icon: <ClipboardList size={20} /> },
+          { href: "/planning", label: "Plan", icon: <ClipboardList size={20} /> },
         ].map((i) => <BottomLink key={i.href} {...i} />)}
         <div className="flex justify-center">
           <button type="button" aria-label="Quick add" onClick={() => setQuick((q) => !q)} className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-charcoal text-ivory shadow-[var(--shadow-lift)]">
@@ -205,7 +213,7 @@ function Shell({ children }: { children: ReactNode }) {
 
 function BottomLink({ href, label, icon }: { href: string; label: string; icon: ReactNode }) {
   const pathname = usePathname();
-  const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const active = sectionActive(pathname, href);
   return (
     <Link href={href} className={cn("flex flex-col items-center gap-0.5 py-1 text-[11px]", active ? "font-medium text-charcoal" : "text-muted")}>
       {icon}{label}

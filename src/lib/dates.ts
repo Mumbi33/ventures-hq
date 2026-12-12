@@ -126,3 +126,37 @@ export function relativeDue(iso: string, ref: string = today()): string {
   if (diff < 7) return `In ${diff} days`;
   return formatShort(iso);
 }
+
+/** Move a reference date one period backwards (-1) or forwards (+1). */
+export function shiftPeriod(timeframe: Timeframe, iso: string, dir: number): string {
+  switch (timeframe) {
+    case "daily": return addDays(iso, dir);
+    case "weekly": return addDays(startOfWeek(iso), 7 * dir);
+    case "monthly": return addMonths(startOfMonth(iso), dir);
+    case "quarterly": return addMonths(startOfQuarter(iso), 3 * dir);
+  }
+}
+
+const fmtMonth = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
+
+/** Human label for a period, e.g. "Week of 7 Dec", "December 2026", "Q4 2026". */
+export function periodLabel(timeframe: Timeframe, iso: string): string {
+  const p = periodFor(timeframe, iso);
+  switch (timeframe) {
+    case "daily": return formatWeekday(iso);
+    case "weekly": return `${formatShort(p.start)} – ${formatShort(p.end)}`;
+    case "monthly": return fmtMonth.format(parseISODate(p.start));
+    case "quarterly": {
+      const d = parseISODate(p.start);
+      return `Q${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`;
+    }
+  }
+}
+
+/** Is the period containing `iso` the current one, in the past, or in the future? */
+export function periodTense(timeframe: Timeframe, iso: string, ref: string = today()): "past" | "current" | "future" {
+  const p = periodFor(timeframe, iso);
+  if (p.end < ref) return "past";
+  if (p.start > ref) return "future";
+  return "current";
+}

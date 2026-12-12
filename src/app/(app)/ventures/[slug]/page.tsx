@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { FolderKanban, Lightbulb, ListTodo, Pencil, Plus, Trophy } from "lucide-react";
+import { FolderKanban, Lightbulb, ListTodo, Pencil, Plus, Target, Trophy } from "lucide-react";
+import { GoalCard } from "@/components/GoalCard";
 import { useStore } from "@/lib/store";
 import { useForms } from "@/components/forms";
 import { PillarManager } from "@/components/PillarManager";
@@ -12,14 +13,14 @@ import { TaskItem } from "@/components/TaskItem";
 import { VentureIcon } from "@/components/VentureIcon";
 import { WinSuggestions } from "@/components/WinSuggestions";
 import { Badge, Button, Card, CardTitle, EmptyState, Field, Input, Modal, PRIORITY_TONE, ProgressBar, ProgressRing, Textarea, cn, themeOf } from "@/components/ui";
-import { formatLong, formatShort } from "@/lib/dates";
-import { isActive, projectProgress, ventureProgress } from "@/lib/progress";
+import { formatLong, formatShort, periodFor, periodLabel, today } from "@/lib/dates";
+import { goalsInPeriod, isActive, projectProgress, ventureProgress } from "@/lib/progress";
 import type { Venture } from "@/lib/types";
 
 export default function VenturePage() {
   const { slug } = useParams<{ slug: string }>();
   const { data } = useStore();
-  const { openTask, openProject, openWin, openIdea } = useForms();
+  const { openTask, openProject, openWin, openIdea, openGoal } = useForms();
   const [pillarFilter, setPillarFilter] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
   const [editingVenture, setEditingVenture] = useState(false);
@@ -37,6 +38,8 @@ export default function VenturePage() {
   const wins = data.wins.filter((w) => w.venture_id === venture.id).sort((a, b) => b.achieved_on.localeCompare(a.achieved_on)).slice(0, 4);
   const ideas = data.ideas.filter((i) => isActive(i) && i.venture_id === venture.id);
   const defaults = { venture_id: venture.id, pillar_id: pillarFilter };
+  const quarter = periodFor("quarterly", today());
+  const objectives = goalsInPeriod(data.goals, quarter.start, quarter.end, "quarterly").filter((g) => g.venture_id === venture.id);
 
   return (
     <div className="grid gap-6">
@@ -74,6 +77,18 @@ export default function VenturePage() {
         </div>
 
         <div className="grid content-start gap-6 lg:col-span-3">
+          {/* Quarterly objectives */}
+          <Card>
+            <CardTitle icon={<Target size={18} />} action={
+              <Button size="sm" variant="ghost" onClick={() => openGoal({ defaults: { timeframe: "quarterly", venture_id: venture.id, period_start: today() } })}><Plus size={14} /> Objective</Button>
+            }>Quarterly objectives <span className="font-sans text-sm font-normal text-muted">· {periodLabel("quarterly", quarter.start)}</span></CardTitle>
+            {objectives.length ? (
+              <div className="grid gap-3">{objectives.map((g) => <GoalCard key={g.id} goal={g} compact />)}</div>
+            ) : (
+              <EmptyState title="No objectives for this quarter">What would make this quarter a success for {venture.name}?</EmptyState>
+            )}
+          </Card>
+
           {/* Tasks */}
           <Card>
             <CardTitle icon={<ListTodo size={18} />} action={
@@ -103,15 +118,15 @@ export default function VenturePage() {
                   const prog = projectProgress(p, data.tasks, data.milestones);
                   return (
                     <li key={p.id}>
-                      <button type="button" onClick={() => openProject({ existing: p })} className="w-full rounded-2xl border border-sand p-3 text-left hover:bg-cream">
+                      <Link href={`/projects/${p.id}`} className="block w-full rounded-2xl border border-sand p-3 text-left hover:bg-cream">
                         <div className="mb-2 flex flex-wrap items-center gap-2">
                           <span className="font-medium">{p.name}</span>
                           <Badge tone={p.status === "completed" ? "sage" : p.status === "on_hold" ? "neutral" : "lavender"}>{p.status.replace("_", " ")}</Badge>
                           {p.priority !== "medium" && <Badge tone={PRIORITY_TONE[p.priority]}>{p.priority}</Badge>}
                           {p.target_date && <span className="ml-auto text-xs text-muted">Target {formatShort(p.target_date)}</span>}
                         </div>
-                        <ProgressBar progress={prog} color={venture.color} size="sm" label="Tasks & milestones" />
-                      </button>
+                        <ProgressBar progress={prog} color={venture.color} size="sm" label={prog.overridden ? "Manually adjusted" : "Tasks & milestones"} />
+                      </Link>
                     </li>
                   );
                 })}

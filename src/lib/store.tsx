@@ -10,7 +10,7 @@ import type { Session } from "@supabase/supabase-js";
 import { getSupabase, supabaseConfigured } from "./supabase";
 import { DEFAULT_VENTURES } from "./defaults";
 import { nextOccurrence } from "./dates";
-import type { DismissedSuggestion, Idea, LinkItem, Milestone, Pillar, Project, Quote, Task, Venture, Win } from "./types";
+import type { DismissedSuggestion, Goal, Idea, LinkItem, Milestone, Pillar, Project, Quote, Task, Venture, WeeklyReview, Win } from "./types";
 import type { WinSuggestion } from "./suggestions";
 
 export interface Data {
@@ -19,6 +19,8 @@ export interface Data {
   tasks: Task[];
   projects: Project[];
   milestones: Milestone[];
+  goals: Goal[];
+  weekly_reviews: WeeklyReview[];
   ideas: Idea[];
   wins: Win[];
   links: LinkItem[];
@@ -26,11 +28,13 @@ export interface Data {
   dismissed: string[];
 }
 
-type RowKey = "ventures" | "pillars" | "tasks" | "projects" | "milestones" | "ideas" | "wins" | "links";
+export type RowKey = "ventures" | "pillars" | "tasks" | "projects" | "milestones" | "goals" | "weekly_reviews" | "ideas" | "wins" | "links";
 type Row<K extends RowKey> = Data[K][number];
+/** Tables that have no archived_at column (rows are edited or deleted instead). */
+const NO_ARCHIVE: RowKey[] = ["milestones", "wins", "links", "weekly_reviews"];
 
 const EMPTY: Data = {
-  ventures: [], pillars: [], tasks: [], projects: [], milestones: [], ideas: [], wins: [], links: [], quotes: [], dismissed: [],
+  ventures: [], pillars: [], tasks: [], projects: [], milestones: [], goals: [], weekly_reviews: [], ideas: [], wins: [], links: [], quotes: [], dismissed: [],
 };
 
 export type Mode = "live" | "preview";
@@ -141,11 +145,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await seedWorkspace(s.user.id);
         ventures = await fetchAll<Venture>("ventures");
       }
-      const [pillars, tasks, projects, milestones, ideas, wins, links, quotes, dismissed] = await Promise.all([
+      const [pillars, tasks, projects, milestones, goals, weekly_reviews, ideas, wins, links, quotes, dismissed] = await Promise.all([
         fetchAll<Pillar>("pillars"),
         fetchAll<Task>("tasks"),
         fetchAll<Project>("projects"),
         fetchAll<Milestone>("milestones"),
+        fetchAll<Goal>("goals"),
+        fetchAll<WeeklyReview>("weekly_reviews"),
         fetchAll<Idea>("ideas"),
         fetchAll<Win>("wins"),
         fetchAll<LinkItem>("links"),
@@ -155,7 +161,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return (data as DismissedSuggestion[]).map((d) => d.suggestion_key);
         }),
       ]);
-      setData({ ventures, pillars, tasks, projects, milestones, ideas, wins, links, quotes, dismissed });
+      setData({ ventures, pillars, tasks, projects, milestones, goals, weekly_reviews, ideas, wins, links, quotes, dismissed });
       setStatus("ready");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -224,7 +230,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // ---------------- generic optimistic mutations ----------------
   const insert = useCallback(async <K extends RowKey>(key: K, row: Partial<Row<K>>): Promise<Row<K> | null> => {
     const full = { id: crypto.randomUUID(), created_at: new Date().toISOString(), archived_at: null, ...row } as Row<K>;
-    if (!("archived_at" in (row as object)) && (key === "milestones" || key === "wins" || key === "links")) {
+    if (NO_ARCHIVE.includes(key)) {
       delete (full as unknown as Record<string, unknown>).archived_at;
     }
     setData((d) => ({ ...d, [key]: [...d[key], full] }));

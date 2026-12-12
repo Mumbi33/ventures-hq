@@ -28,7 +28,7 @@ export default function SettingsPage() {
 
   const counts = [
     ["Ventures", data.ventures.length], ["Pillars", data.pillars.length], ["Tasks", data.tasks.length],
-    ["Projects", data.projects.length], ["Wins", data.wins.length], ["Ideas", data.ideas.length], ["Links", data.links.length],
+    ["Projects", data.projects.length], ["Milestones", data.milestones.length], ["Goals", data.goals.length], ["Wins", data.wins.length], ["Ideas", data.ideas.length], ["Links", data.links.length],
   ] as const;
 
   return (

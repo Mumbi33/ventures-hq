@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import {
-  ArrowRight, CalendarClock, CheckSquare, FolderPlus, Lightbulb, Quote as QuoteIcon, Sun, Trophy, TrendingUp, AlertTriangle,
+  ArrowRight, CalendarClock, Flag, Target, CheckSquare, FolderPlus, Lightbulb, Quote as QuoteIcon, Sun, Trophy, TrendingUp, AlertTriangle,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useForms } from "@/components/forms";
@@ -12,7 +12,8 @@ import { VentureIcon } from "@/components/VentureIcon";
 import { WinSuggestions } from "@/components/WinSuggestions";
 import { Button, Card, CardTitle, EmptyState, ProgressBar, ProgressRing, cn, themeOf } from "@/components/ui";
 import { addDays, dateOf, dayOfYear, formatShort, formatWeekday, inPeriod, periodFor, relativeDue, today } from "@/lib/dates";
-import { completedBetween, dueOn, isActive, isOverdue, ratio, taskProgress, ventureProgress } from "@/lib/progress";
+import { completedBetween, dueOn, goalsInPeriod, isActive, isOverdue, ratio, taskProgress, ventureProgress } from "@/lib/progress";
+import { GoalCard } from "@/components/GoalCard";
 
 function greeting() {
   const h = new Date().getHours();
@@ -21,7 +22,7 @@ function greeting() {
 
 export default function DashboardPage() {
   const { data } = useStore();
-  const { openTask, openWin, openProject, openIdea } = useForms();
+  const { openTask, openWin, openProject, openIdea, openGoal } = useForms();
   const t0 = today();
   const week = periodFor("weekly", t0);
   const ventures = data.ventures.filter(isActive).sort((a, b) => a.sort_order - b.sort_order);
@@ -44,6 +45,8 @@ export default function DashboardPage() {
   const projectsAdvanced = data.projects.filter((p) => isActive(p) && doneThisWeek.some((t) => t.project_id === p.id));
   const projectsCompleted = data.projects.filter((p) => isActive(p) && inPeriod(dateOf(p.completed_at), week));
   const winsThisWeek = data.wins.filter((w) => inPeriod(w.achieved_on, week));
+  const milestonesThisWeek = data.milestones.filter((m) => inPeriod(dateOf(m.completed_at), week));
+  const weeklyGoals = goalsInPeriod(data.goals, week.start, week.end, "weekly");
   const weekDue = liveTasks.filter((t) => inPeriod(t.due_date, week));
 
   // Upcoming (next 14 days, excluding today)
@@ -53,6 +56,11 @@ export default function DashboardPage() {
       .map((t) => ({ kind: "task" as const, id: t.id, date: t.due_date!, title: t.title, ventureId: t.venture_id, task: t })),
     ...data.projects.filter((p) => isActive(p) && p.status !== "completed" && p.target_date && p.target_date >= t0 && p.target_date <= addDays(t0, 30))
       .map((p) => ({ kind: "project" as const, id: p.id, date: p.target_date!, title: p.name, ventureId: p.venture_id, task: null })),
+    ...data.milestones.filter((m) => !m.completed_at && m.due_date && m.due_date >= t0 && m.due_date <= horizon)
+      .flatMap((m) => {
+        const p = data.projects.find((x) => x.id === m.project_id && isActive(x));
+        return p ? [{ kind: "milestone" as const, id: m.id, date: m.due_date!, title: `${m.title} · ${p.name}`, ventureId: p.venture_id, task: null, projectId: p.id }] : [];
+      }),
   ].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8);
 
   return (
@@ -121,7 +129,9 @@ export default function DashboardPage() {
                       {u.kind === "task" ? (
                         <button type="button" onClick={() => openTask({ existing: u.task! })} className="block w-full truncate text-left text-sm">{u.title}</button>
                       ) : (
-                        <span className="block truncate text-sm"><span className="font-medium">Project due:</span> {u.title}</span>
+                        <Link href={`/projects/${"projectId" in u ? u.projectId : u.id}`} className="block truncate text-sm hover:underline">
+                          <span className="font-medium">{u.kind === "milestone" ? <><Flag size={12} className="mr-1 inline" />Milestone:</> : "Project due:"}</span> {u.title}
+                        </Link>
                       )}
                       <div className="text-xs text-muted">{relativeDue(u.date)}</div>
                     </div>
@@ -134,6 +144,19 @@ export default function DashboardPage() {
           )}
         </Card>
       </div>
+
+      {/* Weekly priorities */}
+      <Card>
+        <CardTitle icon={<Target size={18} />} action={
+          weeklyGoals.length ? <Link href="/planning?level=weekly" className="text-xs text-muted hover:underline">Plan the week</Link>
+            : <Button size="sm" variant="secondary" onClick={() => openGoal({ defaults: { timeframe: "weekly", period_start: t0 } })}>Set a weekly goal</Button>
+        }>This week&apos;s priorities</CardTitle>
+        {weeklyGoals.length ? (
+          <div className="grid gap-3 md:grid-cols-2">{weeklyGoals.map((g) => <GoalCard key={g.id} goal={g} compact />)}</div>
+        ) : (
+          <p className="text-sm text-muted">No weekly goals yet. Set two or three priorities to give the week focus.</p>
+        )}
+      </Card>
 
       {/* Venture overview */}
       <section>
@@ -164,12 +187,13 @@ export default function DashboardPage() {
       {/* Weekly snapshot */}
       <Card>
         <CardTitle icon={<TrendingUp size={18} />} action={<span className="text-xs text-muted">{formatShort(week.start)} – {formatShort(week.end)}</span>}>This week</CardTitle>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {[
             { label: "Tasks completed", value: doneThisWeek.length, tone: "bg-sage-50" },
             { label: "Projects advanced", value: projectsAdvanced.length, tone: "bg-lavender-50" },
             { label: "Projects completed", value: projectsCompleted.length, tone: "bg-blush-50" },
-            { label: "Wins recorded", value: winsThisWeek.length, tone: "bg-honey-50" },
+            { label: "Milestones reached", value: milestonesThisWeek.length, tone: "bg-honey-50" },
+            { label: "Wins recorded", value: winsThisWeek.length, tone: "bg-sand/60" },
           ].map((s) => (
             <div key={s.label} className={cn("rounded-2xl px-4 py-3", s.tone)}>
               <div className="font-display text-3xl font-semibold tabular-nums">{s.value}</div>

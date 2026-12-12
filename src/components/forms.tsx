@@ -5,8 +5,8 @@ import { createContext, useCallback, useContext, useMemo, useState, type FormEve
 import { Archive, Paperclip, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { getSupabase } from "@/lib/supabase";
-import { today } from "@/lib/dates";
-import { PRIORITIES, PROJECT_STATUSES, TIMEFRAMES, WIN_CATEGORIES, type Idea, type Project, type Task, type Win } from "@/lib/types";
+import { periodFor, periodLabel, today } from "@/lib/dates";
+import { GOAL_TIMEFRAMES, PRIORITIES, PROJECT_STATUSES, TIMEFRAMES, WIN_CATEGORIES, type Goal, type Idea, type Project, type Task, type Win } from "@/lib/types";
 import { Button, Field, Input, Modal, Select, Textarea } from "./ui";
 
 type FormState =
@@ -14,6 +14,7 @@ type FormState =
   | { kind: "win"; existing?: Win; defaults?: Partial<Win> }
   | { kind: "project"; existing?: Project; defaults?: Partial<Project> }
   | { kind: "idea"; existing?: Idea; defaults?: Partial<Idea> }
+  | { kind: "goal"; existing?: Goal; defaults?: Partial<Goal> }
   | null;
 
 interface FormsApi {
@@ -21,6 +22,7 @@ interface FormsApi {
   openWin: (opts?: { existing?: Win; defaults?: Partial<Win> }) => void;
   openProject: (opts?: { existing?: Project; defaults?: Partial<Project> }) => void;
   openIdea: (opts?: { existing?: Idea; defaults?: Partial<Idea> }) => void;
+  openGoal: (opts?: { existing?: Goal; defaults?: Partial<Goal> }) => void;
 }
 
 const FormsContext = createContext<FormsApi | null>(null);
@@ -38,6 +40,7 @@ export function FormsProvider({ children }: { children: ReactNode }) {
     openWin: (o) => setState({ kind: "win", ...o }),
     openProject: (o) => setState({ kind: "project", ...o }),
     openIdea: (o) => setState({ kind: "idea", ...o }),
+    openGoal: (o) => setState({ kind: "goal", ...o }),
   }), []);
   return (
     <FormsContext.Provider value={api}>
@@ -46,6 +49,7 @@ export function FormsProvider({ children }: { children: ReactNode }) {
       {state?.kind === "win" && <WinForm existing={state.existing} defaults={state.defaults} onClose={close} />}
       {state?.kind === "project" && <ProjectForm existing={state.existing} defaults={state.defaults} onClose={close} />}
       {state?.kind === "idea" && <IdeaForm existing={state.existing} defaults={state.defaults} onClose={close} />}
+      {state?.kind === "goal" && <GoalForm existing={state.existing} defaults={state.defaults} onClose={close} />}
     </FormsContext.Provider>
   );
 }
@@ -79,6 +83,7 @@ function TaskForm({ existing, defaults, onClose }: { existing?: Task; defaults?:
     venture_id: init.venture_id ?? ventures[0]?.id ?? "",
     pillar_id: init.pillar_id ?? "",
     project_id: init.project_id ?? "",
+    goal_id: init.goal_id ?? "",
     description: init.description ?? "",
     priority: init.priority ?? "medium",
     status: init.status ?? "todo",
@@ -91,6 +96,10 @@ function TaskForm({ existing, defaults, onClose }: { existing?: Task; defaults?:
   const set = (k: keyof typeof f, v: string | boolean) => setF((p) => ({ ...p, [k]: v }));
   const pillars = data.pillars.filter((p) => p.venture_id === f.venture_id && (!p.archived_at || p.id === f.pillar_id)).sort((a, b) => a.sort_order - b.sort_order);
   const projects = data.projects.filter((p) => p.venture_id === f.venture_id && (!p.archived_at || p.id === f.project_id));
+  // Goals for this venture (or cross-venture goals) that haven't ended yet.
+  const goalOptions = data.goals
+    .filter((g) => g.id === f.goal_id || (!g.archived_at && g.status === "active" && (!g.venture_id || g.venture_id === f.venture_id) && g.period_end >= today()))
+    .sort((a, b) => a.period_start.localeCompare(b.period_start));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -98,6 +107,7 @@ function TaskForm({ existing, defaults, onClose }: { existing?: Task; defaults?:
     setSaving(true);
     const row: Partial<Task> = {
       title: f.title.trim(), venture_id: f.venture_id, pillar_id: f.pillar_id || null, project_id: f.project_id || null,
+      goal_id: f.goal_id || null,
       description: f.description.trim() || null, priority: f.priority as Task["priority"], status: f.status as Task["status"],
       due_date: f.due_date || null, timeframe: f.timeframe as Task["timeframe"], is_recurring: f.is_recurring,
       recurrence: f.is_recurring ? (f.recurrence as Task["recurrence"]) : null,
@@ -108,7 +118,7 @@ function TaskForm({ existing, defaults, onClose }: { existing?: Task; defaults?:
       if (await update("tasks", existing.id, row)) { notify("success", "Task updated"); onClose(); }
     } else {
       row.completed_at = row.status === "done" ? new Date().toISOString() : null;
-      if (await insert("tasks", { ...row, goal_id: null, recurrence_root_id: null, carried_over_count: 0 })) { notify("success", "Task added"); onClose(); }
+      if (await insert("tasks", { ...row, recurrence_root_id: null, carried_over_count: 0 })) { notify("success", "Task added"); onClose(); }
     }
     setSaving(false);
   }
@@ -119,7 +129,7 @@ function TaskForm({ existing, defaults, onClose }: { existing?: Task; defaults?:
         <Field label="Task name">{(id) => <Input id={id} required autoFocus value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="What needs doing?" />}</Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Venture">{(id) => (
-            <Select id={id} value={f.venture_id} onChange={(e) => setF((p) => ({ ...p, venture_id: e.target.value, pillar_id: "", project_id: "" }))}>
+            <Select id={id} value={f.venture_id} onChange={(e) => setF((p) => ({ ...p, venture_id: e.target.value, pillar_id: "", project_id: "", goal_id: "" }))}>
               {ventures.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             </Select>
           )}</Field>
@@ -127,6 +137,12 @@ function TaskForm({ existing, defaults, onClose }: { existing?: Task; defaults?:
             <Select id={id} value={f.pillar_id} onChange={(e) => set("pillar_id", e.target.value)}>
               <option value="">— None —</option>
               {pillars.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </Select>
+          )}</Field>
+          <Field label="Contributes to goal" hint="Completing this task moves the goal's progress.">{(id) => (
+            <Select id={id} value={f.goal_id} onChange={(e) => set("goal_id", e.target.value)}>
+              <option value="">— None —</option>
+              {goalOptions.map((g) => <option key={g.id} value={g.id}>{g.title} ({g.timeframe}, {periodLabel(g.timeframe, g.period_start)})</option>)}
             </Select>
           )}</Field>
           <Field label="Related project">{(id) => (
@@ -413,6 +429,118 @@ function IdeaForm({ existing, defaults, onClose }: { existing?: Idea; defaults?:
             <Button variant="secondary" size="sm" onClick={async () => { if (await update("ideas", existing.id, { archived_at: new Date().toISOString() })) { notify("success", "Idea archived"); onClose(); } }}>
               <Archive size={15} /> Archive
             </Button>
+          )}
+        />
+      </form>
+    </Modal>
+  );
+}
+
+// ======================= GOAL =======================
+const LEVEL_ORDER = { weekly: 0, monthly: 1, quarterly: 2 } as const;
+
+function GoalForm({ existing, defaults, onClose }: { existing?: Goal; defaults?: Partial<Goal>; onClose: () => void }) {
+  const { data, insert, update, remove, notify } = useStore();
+  const ventures = useVentureOptions();
+  const init = { ...defaults, ...existing };
+  const [f, setF] = useState({
+    title: init.title ?? "",
+    venture_id: init.venture_id ?? "",
+    pillar_id: init.pillar_id ?? "",
+    timeframe: init.timeframe ?? "weekly",
+    ref_date: init.period_start ?? today(),
+    parent_goal_id: init.parent_goal_id ?? "",
+    target_value: init.target_value != null ? String(init.target_value) : "",
+    target_unit: init.target_unit ?? "",
+    current_value: init.current_value != null ? String(init.current_value) : "",
+    status: init.status ?? "active",
+    description: init.description ?? "",
+  });
+  const [saving, setSaving] = useState(false);
+  const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }));
+  const period = periodFor(f.timeframe as Goal["timeframe"], f.ref_date || today());
+  const pillars = data.pillars.filter((p) => p.venture_id === f.venture_id && (!p.archived_at || p.id === f.pillar_id));
+  // A goal can roll up into a bigger goal (weekly → monthly/quarterly, monthly → quarterly) whose period contains it.
+  const parents = data.goals.filter((g) =>
+    g.id !== existing?.id && (g.id === f.parent_goal_id || (
+      !g.archived_at && LEVEL_ORDER[g.timeframe] > LEVEL_ORDER[f.timeframe as Goal["timeframe"]] &&
+      g.period_start <= period.start && g.period_end >= period.end &&
+      (!f.venture_id || !g.venture_id || g.venture_id === f.venture_id))));
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!f.title.trim()) return;
+    setSaving(true);
+    const num = (s: string) => (s.trim() === "" ? null : Number(s));
+    const row: Partial<Goal> = {
+      title: f.title.trim(), venture_id: f.venture_id || null, pillar_id: f.pillar_id || null,
+      timeframe: f.timeframe as Goal["timeframe"], period_start: period.start, period_end: period.end,
+      parent_goal_id: f.parent_goal_id || null, target_value: num(f.target_value), target_unit: f.target_unit.trim() || null,
+      current_value: num(f.current_value), status: f.status as Goal["status"], description: f.description.trim() || null,
+    };
+    const ok = existing ? await update("goals", existing.id, row) : await insert("goals", row);
+    if (ok) { notify("success", existing ? "Goal updated" : "Goal set"); onClose(); }
+    setSaving(false);
+  }
+
+  return (
+    <Modal open onClose={onClose} title={existing ? "Edit goal" : "New goal"} wide>
+      <form onSubmit={submit} className="grid gap-4">
+        <Field label="Goal">{(id) => <Input id={id} required autoFocus value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Book 3 discovery calls" />}</Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Planning level">{(id) => (
+            <Select id={id} value={f.timeframe} onChange={(e) => setF((p) => ({ ...p, timeframe: e.target.value as Goal["timeframe"], parent_goal_id: "" }))}>
+              {GOAL_TIMEFRAMES.map((t) => <option key={t} value={t}>{label(t)}</option>)}
+            </Select>
+          )}</Field>
+          <Field label="Period" hint={`Applies to: ${periodLabel(f.timeframe as Goal["timeframe"], period.start)}`}>{(id) => (
+            <Input id={id} type="date" required value={f.ref_date} onChange={(e) => set("ref_date", e.target.value)} />
+          )}</Field>
+          <Field label="Venture">{(id) => (
+            <Select id={id} value={f.venture_id} onChange={(e) => setF((p) => ({ ...p, venture_id: e.target.value, pillar_id: "" }))}>
+              <option value="">— All ventures —</option>
+              {ventures.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </Select>
+          )}</Field>
+          <Field label="Growth pillar">{(id) => (
+            <Select id={id} value={f.pillar_id} onChange={(e) => set("pillar_id", e.target.value)} disabled={!f.venture_id}>
+              <option value="">— None —</option>
+              {pillars.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </Select>
+          )}</Field>
+          <Field label="Rolls up into" hint="Link to a bigger monthly or quarterly goal.">{(id) => (
+            <Select id={id} value={f.parent_goal_id} onChange={(e) => set("parent_goal_id", e.target.value)} disabled={f.timeframe === "quarterly"}>
+              <option value="">— None —</option>
+              {parents.map((g) => <option key={g.id} value={g.id}>{g.title} ({g.timeframe})</option>)}
+            </Select>
+          )}</Field>
+          <Field label="Status">{(id) => (
+            <Select id={id} value={f.status} onChange={(e) => set("status", e.target.value)}>
+              {["active", "achieved", "missed", "dropped"].map((s) => <option key={s} value={s}>{label(s)}</option>)}
+            </Select>
+          )}</Field>
+        </div>
+        <fieldset className="grid gap-3 rounded-2xl bg-cream p-4">
+          <legend className="px-1 text-sm font-medium text-ink-soft">Measurable target (optional)</legend>
+          <div className="grid grid-cols-3 gap-3">
+            <Field label="Target">{(id) => <Input id={id} type="number" step="any" min="0" value={f.target_value} onChange={(e) => set("target_value", e.target.value)} placeholder="10" />}</Field>
+            <Field label="Unit">{(id) => <Input id={id} value={f.target_unit} onChange={(e) => set("target_unit", e.target.value)} placeholder="calls" />}</Field>
+            <Field label="Reached so far">{(id) => <Input id={id} type="number" step="any" min="0" value={f.current_value} onChange={(e) => set("current_value", e.target.value)} placeholder="0" />}</Field>
+          </div>
+          <p className="text-xs text-muted">Shown separately from task progress, so effort and results stay distinct.</p>
+        </fieldset>
+        <Field label="Description">{(id) => <Textarea id={id} value={f.description} onChange={(e) => set("description", e.target.value)} />}</Field>
+        <FormActions saving={saving} onClose={onClose} submitLabel={existing ? "Save goal" : "Set goal"}
+          extra={existing && (
+            <>
+              <Button variant="secondary" size="sm" onClick={async () => { if (await update("goals", existing.id, { archived_at: new Date().toISOString() })) { notify("success", "Goal archived"); onClose(); } }}>
+                <Archive size={15} /> Archive
+              </Button>
+              <Button variant="danger" size="sm" onClick={async () => {
+                if (!confirm(`Permanently delete the goal “${existing.title}”? Linked tasks are kept but unlinked. This cannot be undone.`)) return;
+                if (await remove("goals", existing.id)) { notify("success", "Goal deleted"); onClose(); }
+              }}><Trash2 size={15} /> Delete</Button>
+            </>
           )}
         />
       </form>

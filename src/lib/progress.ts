@@ -1,7 +1,7 @@
 // Execution progress is always calculated from real completion data:
 // progress = completed items / total items. Archived items are excluded.
 // Business traction (revenue, customers…) is tracked separately in metrics.
-import type { Milestone, Project, Task, Timeframe } from "./types";
+import type { Goal, Milestone, Project, Task, Timeframe } from "./types";
 import { dateOf, inPeriod, periodFor, today } from "./dates";
 
 export interface Progress {
@@ -64,4 +64,27 @@ export function isOverdue(t: Task, ref: string = today()): boolean {
 
 export function completedBetween(tasks: Task[], start: string, end: string): Task[] {
   return tasks.filter((t) => isActive(t) && isDone(t) && inPeriod(dateOf(t.completed_at), { start, end }));
+}
+
+/**
+ * Goal execution progress: linked tasks plus linked sub-goals (a sub-goal counts as done once
+ * achieved). Dropped sub-goals are left out. A numeric target is reported separately as
+ * `measured` (business outcome), never mixed into execution progress.
+ */
+export function goalProgress(goal: Goal, tasks: Task[], goals: Goal[]): Progress & { measured: Progress | null } {
+  const gTasks = tasks.filter((t) => t.goal_id === goal.id && isActive(t));
+  const children = goals.filter((g) => g.parent_goal_id === goal.id && isActive(g) && g.status !== "dropped");
+  const done = gTasks.filter(isDone).length + children.filter((g) => g.status === "achieved").length;
+  const exec = ratio(done, gTasks.length + children.length);
+  let measured: Progress | null = null;
+  if (goal.target_value != null && goal.target_value > 0) {
+    const cur = goal.current_value ?? 0;
+    measured = { done: cur, total: goal.target_value, percent: Math.min(100, Math.round((cur / goal.target_value) * 100)) };
+  }
+  return { ...exec, measured };
+}
+
+/** Goals whose period overlaps the given period. */
+export function goalsInPeriod(goals: Goal[], start: string, end: string, timeframe?: Goal["timeframe"]): Goal[] {
+  return goals.filter((g) => isActive(g) && (!timeframe || g.timeframe === timeframe) && g.period_start <= end && g.period_end >= start);
 }

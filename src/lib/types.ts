@@ -83,6 +83,41 @@ export interface Milestone {
   created_at: string;
 }
 
+export type GoalTimeframe = "weekly" | "monthly" | "quarterly";
+export type GoalStatus = "active" | "achieved" | "missed" | "dropped";
+
+export interface Goal {
+  id: string;
+  user_id?: string;
+  venture_id: string | null;
+  pillar_id: string | null;
+  parent_goal_id: string | null;
+  title: string;
+  description: string | null;
+  timeframe: GoalTimeframe;
+  period_start: string;
+  period_end: string;
+  target_value: number | null;
+  target_unit: string | null;
+  current_value: number | null;
+  status: GoalStatus;
+  archived_at: string | null;
+  created_at: string;
+}
+
+export interface WeeklyReview {
+  id: string;
+  user_id?: string;
+  week_start: string;
+  priorities: string | null;
+  highlights: string | null;
+  challenges: string | null;
+  next_week: string | null;
+  created_at: string;
+}
+
+export const GOAL_TIMEFRAMES: GoalTimeframe[] = ["weekly", "monthly", "quarterly"];
+
 export interface Idea {
   id: string;
   user_id?: string;

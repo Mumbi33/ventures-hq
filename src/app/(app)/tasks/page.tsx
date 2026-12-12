@@ -6,6 +6,7 @@ import { AlertTriangle, ArrowRightCircle, Plus, RotateCcw } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useForms } from "@/components/forms";
 import { TaskItem } from "@/components/TaskItem";
+import { PlanningTabs } from "@/components/PlanningTabs";
 import { Button, Card, EmptyState, PageHeader, ProgressBar, Select, cn } from "@/components/ui";
 import { addDays, formatShort, periodFor, today } from "@/lib/dates";
 import { isActive, isOverdue, taskProgress } from "@/lib/progress";
@@ -82,6 +83,7 @@ function TasksInner() {
     <div className="grid gap-6">
       <PageHeader title="Tasks & Planning" subtitle="Everything across your ventures, in one place."
         actions={<Button onClick={() => openTask({ defaults: { venture_id: venture || undefined, timeframe: timeframe || undefined } })}><Plus size={16} /> New task</Button>} />
+      <PlanningTabs />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {levels.map(({ tf, p, progress }) => (

@@ -1,7 +1,7 @@
 // Automatic win suggestions. These are only *suggested*: nothing becomes a win until
 // you accept it. Each suggestion has a stable key; a key that is already a win or was
 // dismissed is never suggested again (and the database refuses duplicate keys).
-import type { Pillar, Project, Task, Venture, Win } from "./types";
+import type { Goal, Milestone, Pillar, Project, Task, Venture, Win } from "./types";
 import { addDays, dateOf, today } from "./dates";
 import { isActive, isDone } from "./progress";
 
@@ -22,10 +22,12 @@ export function computeSuggestions(input: {
   pillars: Pillar[];
   tasks: Task[];
   projects: Project[];
+  milestones: Milestone[];
+  goals: Goal[];
   wins: Win[];
   dismissed: string[];
 }): WinSuggestion[] {
-  const { ventures, pillars, tasks, projects, wins, dismissed } = input;
+  const { ventures, pillars, tasks, projects, milestones, goals, wins, dismissed } = input;
   const out: WinSuggestion[] = [];
   const done = tasks.filter((t) => isActive(t) && isDone(t));
 
@@ -70,6 +72,31 @@ export function computeSuggestions(input: {
         project_id: p.id,
       });
     }
+  }
+
+  for (const p of projects.filter(isActive)) {
+    const ms = milestones.filter((m) => m.project_id === p.id);
+    if (p.status !== "completed" && ms.length >= 2 && ms.every((m) => m.completed_at)) {
+      out.push({
+        key: `project-milestones:${p.id}`,
+        title: `All milestones reached: ${p.name}`,
+        description: `Every one of the ${ms.length} milestones in “${p.name}” is done.`,
+        category: "Milestone",
+        venture_id: p.venture_id,
+        project_id: p.id,
+      });
+    }
+  }
+
+  for (const g of goals.filter((x) => isActive(x) && x.status === "achieved" && x.timeframe !== "weekly")) {
+    out.push({
+      key: `goal-achieved:${g.id}`,
+      title: `${g.timeframe === "quarterly" ? "Quarterly" : "Monthly"} goal achieved: ${g.title}`,
+      description: g.target_value != null ? `Target reached: ${g.current_value ?? 0} / ${g.target_value} ${g.target_unit ?? ""}`.trim() : `You achieved your ${g.timeframe} goal.`,
+      category: "Milestone",
+      venture_id: g.venture_id,
+      project_id: null,
+    });
   }
 
   // Completion streak: consecutive days (ending today or yesterday) with ≥1 completed task.

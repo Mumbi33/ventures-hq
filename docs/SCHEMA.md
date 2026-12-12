@@ -33,14 +33,14 @@ weekly_reviews (one per week)      quotes      dismissed_suggestions
 | `pillars` | Growth pillars per venture | `sort_order` for reordering, `archived_at` for archiving. Never hard-deleted by the app. |
 | `tasks` | Every task | `timeframe` = planning level (daily/weekly/monthly/quarterly). `status` todo/in_progress/done. Recurring tasks link to the first occurrence via `recurrence_root_id`; a unique index on (`recurrence_root_id`, `due_date`) prevents duplicate occurrences. `carried_over_count` records how often a task was carried forward. |
 | `projects` | Projects | Progress is calculated from tasks + milestones. `progress_override` is only accepted with a `progress_override_reason` (database check constraint). |
-| `milestones` | Measurable checkpoints in a project | Counted in project progress. *(UI in Phase 2)* |
-| `goals` | Weekly/monthly/quarterly objectives | `period_start`/`period_end`, optional numeric target, `parent_goal_id` for linking levels. *(UI in Phase 2)* |
+| `milestones` | Measurable checkpoints in a project | Counted in project progress; reorderable. |
+| `goals` | Weekly/monthly/quarterly objectives | `period_start`/`period_end`, `parent_goal_id` rolls a goal up into a bigger one. Optional `target_value` + `target_unit` + `current_value` record a measurable result, shown separately from task progress. |
 | `ideas` | Quick-captured ideas | Status new/exploring/adopted/parked. |
 | `metrics` | Metric definitions per venture | `kind` separates **activity** (effort) from **outcome** (traction). *(UI in Phase 3)* |
 | `metric_entries` | Dated values for a metric | Full history preserved for month/quarter comparisons. *(UI in Phase 3)* |
 | `wins` | Achievements | `suggestion_key` (unique per user) is set when a win came from an automatic suggestion, so the same milestone can never create two wins. |
 | `dismissed_suggestions` | Suggestions you said no to | Stops them reappearing. |
-| `weekly_reviews` | Weekly reflection | One per week. *(UI in Phase 2)* |
+| `weekly_reviews` | Weekly reflection | One per week (priorities, highlights, challenges, next week). |
 | `quarterly_reviews` | Viability review per venture | `decision` continue/adjust/pause/stop is entered by you, never automatically. *(UI in Phase 3)* |
 | `links` | Quick links per venture | e.g. LinkedIn. |
 | `quotes` | Daily quotes | Built-in + your own. |
@@ -53,6 +53,7 @@ All execution progress = **completed items ÷ total items** (archived items excl
 - **Venture:** all tasks in that venture.
 - **Project:** its tasks + its milestones.
 - **Today / week / month / quarter:** tasks with that timeframe whose due date falls in the current period.
+- **Goal:** tasks linked to it + sub-goals that roll up into it (a sub-goal counts once achieved; dropped ones are excluded). A numeric target is shown as a separate "Result" bar.
 
 When nothing exists yet, the app shows "No tasks yet" rather than a misleading 0%.
 Business traction (revenue, customers, audience) is tracked separately in metrics.
