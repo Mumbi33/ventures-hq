@@ -6,7 +6,7 @@ import { Archive, Paperclip, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { getSupabase } from "@/lib/supabase";
 import { periodFor, periodLabel, today } from "@/lib/dates";
-import { GOAL_TIMEFRAMES, PRIORITIES, PROJECT_STATUSES, TIMEFRAMES, WIN_CATEGORIES, type Goal, type Idea, type Project, type Task, type Win } from "@/lib/types";
+import { GOAL_TIMEFRAMES, METRIC_CATEGORIES, PRIORITIES, PROJECT_STATUSES, TIMEFRAMES, WIN_CATEGORIES, type Goal, type Idea, type Metric, type MetricEntry, type Project, type Task, type Win } from "@/lib/types";
 import { Button, Field, Input, Modal, Select, Textarea } from "./ui";
 
 type FormState =
@@ -15,6 +15,8 @@ type FormState =
   | { kind: "project"; existing?: Project; defaults?: Partial<Project> }
   | { kind: "idea"; existing?: Idea; defaults?: Partial<Idea> }
   | { kind: "goal"; existing?: Goal; defaults?: Partial<Goal> }
+  | { kind: "metric"; existing?: Metric; defaults?: Partial<Metric> }
+  | { kind: "entry"; existing?: MetricEntry; defaults?: Partial<MetricEntry> & { venture_id?: string } }
   | null;
 
 interface FormsApi {
@@ -23,6 +25,8 @@ interface FormsApi {
   openProject: (opts?: { existing?: Project; defaults?: Partial<Project> }) => void;
   openIdea: (opts?: { existing?: Idea; defaults?: Partial<Idea> }) => void;
   openGoal: (opts?: { existing?: Goal; defaults?: Partial<Goal> }) => void;
+  openMetric: (opts?: { existing?: Metric; defaults?: Partial<Metric> }) => void;
+  openEntry: (opts?: { existing?: MetricEntry; defaults?: Partial<MetricEntry> & { venture_id?: string } }) => void;
 }
 
 const FormsContext = createContext<FormsApi | null>(null);
@@ -41,6 +45,8 @@ export function FormsProvider({ children }: { children: ReactNode }) {
     openProject: (o) => setState({ kind: "project", ...o }),
     openIdea: (o) => setState({ kind: "idea", ...o }),
     openGoal: (o) => setState({ kind: "goal", ...o }),
+    openMetric: (o) => setState({ kind: "metric", ...o }),
+    openEntry: (o) => setState({ kind: "entry", ...o }),
   }), []);
   return (
     <FormsContext.Provider value={api}>
@@ -50,6 +56,8 @@ export function FormsProvider({ children }: { children: ReactNode }) {
       {state?.kind === "project" && <ProjectForm existing={state.existing} defaults={state.defaults} onClose={close} />}
       {state?.kind === "idea" && <IdeaForm existing={state.existing} defaults={state.defaults} onClose={close} />}
       {state?.kind === "goal" && <GoalForm existing={state.existing} defaults={state.defaults} onClose={close} />}
+      {state?.kind === "metric" && <MetricForm existing={state.existing} defaults={state.defaults} onClose={close} />}
+      {state?.kind === "entry" && <EntryForm existing={state.existing} defaults={state.defaults} onClose={close} />}
     </FormsContext.Provider>
   );
 }
@@ -541,6 +549,184 @@ function GoalForm({ existing, defaults, onClose }: { existing?: Goal; defaults?:
                 if (await remove("goals", existing.id)) { notify("success", "Goal deleted"); onClose(); }
               }}><Trash2 size={15} /> Delete</Button>
             </>
+          )}
+        />
+      </form>
+    </Modal>
+  );
+}
+
+// ======================= METRIC (definition) =======================
+function MetricForm({ existing, defaults, onClose }: { existing?: Metric; defaults?: Partial<Metric>; onClose: () => void }) {
+  const { data, insert, update, remove, notify } = useStore();
+  const ventures = useVentureOptions();
+  const init = { ...defaults, ...existing };
+  const [f, setF] = useState({
+    name: init.name ?? "",
+    venture_id: init.venture_id ?? ventures[0]?.id ?? "",
+    category: init.category ?? "other",
+    kind: init.kind ?? "activity",
+    aggregation: init.aggregation ?? "sum",
+    money: init.unit === "currency",
+    unit: init.unit && init.unit !== "currency" ? init.unit : "",
+    target_value: init.target_value != null ? String(init.target_value) : "",
+    target_period: init.target_period ?? "monthly",
+  });
+  const [saving, setSaving] = useState(false);
+  const set = (k: keyof typeof f, v: string | boolean) => setF((p) => ({ ...p, [k]: v }));
+  const entryCount = existing ? data.metric_entries.filter((e) => e.metric_id === existing.id).length : 0;
+
+  function pickCategory(c: string) {
+    const def = METRIC_CATEGORIES.find((x) => x.id === c)!;
+    setF((p) => ({ ...p, category: def.id, kind: def.kind, aggregation: def.aggregation, money: def.id === "revenue" || def.id === "expense" ? true : p.money }));
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!f.name.trim()) return;
+    setSaving(true);
+    const row: Partial<Metric> = {
+      name: f.name.trim(), venture_id: f.venture_id, category: f.category as Metric["category"], kind: f.kind as Metric["kind"],
+      aggregation: f.aggregation as Metric["aggregation"], unit: f.money ? "currency" : f.unit.trim() || null,
+      target_value: f.target_value.trim() === "" ? null : Number(f.target_value),
+      target_period: f.target_value.trim() === "" ? null : (f.target_period as Metric["target_period"]),
+    };
+    if (existing) {
+      if (await update("metrics", existing.id, row)) { notify("success", "Metric updated"); onClose(); }
+    } else {
+      const order = data.metrics.filter((m) => m.venture_id === f.venture_id).length;
+      if (await insert("metrics", { ...row, sort_order: order })) { notify("success", "Metric added"); onClose(); }
+    }
+    setSaving(false);
+  }
+
+  return (
+    <Modal open onClose={onClose} title={existing ? "Edit metric" : "New metric"} wide>
+      <form onSubmit={submit} className="grid gap-4">
+        <Field label="Metric name">{(id) => <Input id={id} required autoFocus value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Discovery calls" />}</Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Venture">{(id) => (
+            <Select id={id} value={f.venture_id} onChange={(e) => set("venture_id", e.target.value)} disabled={!!existing}>
+              {ventures.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </Select>
+          )}</Field>
+          <Field label="Category">{(id) => (
+            <Select id={id} value={f.category} onChange={(e) => pickCategory(e.target.value)}>
+              {METRIC_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </Select>
+          )}</Field>
+          <Field label="Type" hint="Activity = effort you put in. Outcome = results the market gives back.">{(id) => (
+            <Select id={id} value={f.kind} onChange={(e) => set("kind", e.target.value)}>
+              <option value="activity">Activity (effort)</option>
+              <option value="outcome">Outcome (traction)</option>
+            </Select>
+          )}</Field>
+          <Field label="How values combine" hint={f.aggregation === "sum" ? "Each entry is added up per period (e.g. revenue this month)." : "Each entry is a running total; the latest one counts (e.g. subscribers)."}>{(id) => (
+            <Select id={id} value={f.aggregation} onChange={(e) => set("aggregation", e.target.value)}>
+              <option value="sum">Add up entries</option>
+              <option value="latest">Use latest value</option>
+            </Select>
+          )}</Field>
+          <div className="flex flex-col gap-1.5">
+            <label className="flex items-center gap-2 text-sm font-medium text-ink-soft">
+              <input type="checkbox" className="h-4 w-4 accent-sage-600" checked={f.money} onChange={(e) => set("money", e.target.checked)} />
+              This is money (shown in {data.settings.currency})
+            </label>
+            {!f.money && <Input aria-label="Unit" value={f.unit} onChange={(e) => set("unit", e.target.value)} placeholder="Unit, e.g. calls, hours, followers" />}
+          </div>
+        </div>
+        <fieldset className="grid gap-3 rounded-2xl bg-cream p-4">
+          <legend className="px-1 text-sm font-medium text-ink-soft">Target (optional)</legend>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Target value">{(id) => <Input id={id} type="number" step="any" value={f.target_value} onChange={(e) => set("target_value", e.target.value)} />}</Field>
+            <Field label="Per">{(id) => (
+              <Select id={id} value={f.target_period} onChange={(e) => set("target_period", e.target.value)}>
+                <option value="weekly">Week</option><option value="monthly">Month</option><option value="quarterly">Quarter</option>
+              </Select>
+            )}</Field>
+          </div>
+        </fieldset>
+        <FormActions saving={saving} onClose={onClose} submitLabel={existing ? "Save metric" : "Add metric"}
+          extra={existing && (
+            <>
+              <Button variant="secondary" size="sm" onClick={async () => { if (await update("metrics", existing.id, { archived_at: new Date().toISOString() })) { notify("success", "Metric archived — its history is kept"); onClose(); } }}>
+                <Archive size={15} /> Archive
+              </Button>
+              <Button variant="danger" size="sm" onClick={async () => {
+                if (!confirm(`Permanently delete “${existing.name}” and all ${entryCount} recorded value${entryCount === 1 ? "" : "s"}? This cannot be undone. Archive keeps the history instead.`)) return;
+                if (await remove("metrics", existing.id)) { notify("success", "Metric deleted"); onClose(); }
+              }}><Trash2 size={15} /> Delete</Button>
+            </>
+          )}
+        />
+      </form>
+    </Modal>
+  );
+}
+
+// ======================= METRIC ENTRY (record a value) =======================
+function EntryForm({ existing, defaults, onClose }: { existing?: MetricEntry; defaults?: Partial<MetricEntry> & { venture_id?: string }; onClose: () => void }) {
+  const { data, insert, update, remove, notify } = useStore();
+  const ventures = useVentureOptions();
+  const startMetric = data.metrics.find((m) => m.id === (existing?.metric_id ?? defaults?.metric_id));
+  const [ventureId, setVentureId] = useState(startMetric?.venture_id ?? defaults?.venture_id ?? ventures[0]?.id ?? "");
+  const metrics = data.metrics.filter((m) => m.venture_id === ventureId && (!m.archived_at || m.id === startMetric?.id)).sort((a, b) => a.sort_order - b.sort_order);
+  const [metricId, setMetricId] = useState(startMetric?.id ?? metrics[0]?.id ?? "");
+  const [value, setValue] = useState(existing ? String(existing.value) : "");
+  const [date, setDate] = useState(existing?.entry_date ?? defaults?.entry_date ?? today());
+  const [note, setNote] = useState(existing?.note ?? "");
+  const [saving, setSaving] = useState(false);
+  const metric = data.metrics.find((m) => m.id === metricId);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!metricId || value.trim() === "") return;
+    setSaving(true);
+    const row: Partial<MetricEntry> = { metric_id: metricId, value: Number(value), entry_date: date, note: note.trim() || null };
+    const ok = existing ? await update("metric_entries", existing.id, row) : await insert("metric_entries", row);
+    if (ok) { notify("success", existing ? "Entry updated" : `${metric?.name ?? "Metric"} recorded`); onClose(); }
+    setSaving(false);
+  }
+
+  return (
+    <Modal open onClose={onClose} title={existing ? "Edit entry" : "Record a metric"}>
+      <form onSubmit={submit} className="grid gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Venture">{(id) => (
+            <Select id={id} value={ventureId} disabled={!!existing} onChange={(e) => {
+              setVentureId(e.target.value);
+              setMetricId(data.metrics.find((m) => m.venture_id === e.target.value && !m.archived_at)?.id ?? "");
+            }}>
+              {ventures.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </Select>
+          )}</Field>
+          <Field label="Metric">{(id) => (
+            <Select id={id} value={metricId} disabled={!!existing || !metrics.length} onChange={(e) => setMetricId(e.target.value)}>
+              {!metrics.length && <option value="">No metrics yet</option>}
+              {metrics.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </Select>
+          )}</Field>
+        </div>
+        {!metrics.length ? (
+          <p className="rounded-xl bg-cream p-3 text-sm text-muted">This venture has no metrics yet. Set them up on the venture page under “Metrics”.</p>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={metric?.unit === "currency" ? `Amount (${data.settings.currency})` : `Value${metric?.unit ? ` (${metric.unit})` : ""}`}
+                hint={metric?.aggregation === "latest" ? "Enter the current total, not the change." : "Enter the amount for this date; entries add up."}>
+                {(id) => <Input id={id} type="number" step="any" required autoFocus value={value} onChange={(e) => setValue(e.target.value)} />}
+              </Field>
+              <Field label="Date">{(id) => <Input id={id} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+            </div>
+            <Field label="Note (optional)">{(id) => <Input id={id} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Invoice #12, client X" />}</Field>
+          </>
+        )}
+        <FormActions saving={saving} onClose={onClose} submitLabel={existing ? "Save entry" : "Record"}
+          extra={existing && (
+            <Button variant="danger" size="sm" onClick={async () => {
+              if (!confirm("Delete this recorded value? This cannot be undone.")) return;
+              if (await remove("metric_entries", existing.id)) { notify("success", "Entry deleted"); onClose(); }
+            }}><Trash2 size={15} /> Delete</Button>
           )}
         />
       </form>

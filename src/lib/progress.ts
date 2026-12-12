@@ -53,6 +53,18 @@ export function periodProgress(tasks: Task[], timeframe: Timeframe, ref: string 
   return taskProgress(tasksInPeriod(tasks, timeframe, ref));
 }
 
+/**
+ * Execution in a period: of the tasks planned for it, how many got done.
+ * "Planned for" = its due date; a task without a due date counts in the period it was created.
+ */
+export function plannedDate(t: Task): string | null {
+  return t.due_date ?? dateOf(t.created_at);
+}
+export function executionIn(tasks: Task[], p: { start: string; end: string }, ventureId?: string): Progress {
+  const planned = tasks.filter((t) => isActive(t) && (!ventureId || t.venture_id === ventureId) && inPeriod(plannedDate(t), p));
+  return taskProgress(planned);
+}
+
 /** Everything due on a given day, regardless of planning level. */
 export function dueOn(tasks: Task[], iso: string): Task[] {
   return tasks.filter((t) => isActive(t) && t.due_date === iso);

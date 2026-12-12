@@ -1,9 +1,10 @@
 // SAMPLE DATA — used only in Preview mode (no Supabase, nothing saved).
 // It is never written to your database.
 import { DEFAULT_VENTURES } from "./defaults";
-import { addDays, periodFor, today } from "./dates";
+import { addDays, addMonths, periodFor, startOfMonth, today } from "./dates";
+import { templatesFor } from "./metrics";
 import type { Data } from "./store";
-import type { Goal, Milestone, Task, Timeframe } from "./types";
+import type { Goal, Metric, MetricEntry, Milestone, QuarterlyReview, Task, Timeframe } from "./types";
 
 export function buildSampleData(): Data {
   const now = new Date().toISOString();
@@ -121,8 +122,41 @@ export function buildSampleData(): Data {
     },
   ];
 
+  // Metrics: the suggested set per venture, with six months of sample history.
+  const metrics: Metric[] = ventures.flatMap((v) => templatesFor(v.slug).map((t, i) => ({
+    id: id(), venture_id: v.id, name: t.name, unit: t.unit, kind: t.kind, category: t.category, aggregation: t.aggregation,
+    target_value: t.category === "revenue" ? 1500 : null, target_period: t.category === "revenue" ? "monthly" as const : null,
+    sort_order: i, archived_at: null, created_at: now,
+  })));
+  const growth: Record<string, number[]> = {
+    Revenue: [0, 0, 250, 400, 900, 1200], Expenses: [60, 80, 120, 150, 140, 180], "Time invested": [30, 42, 38, 51, 47, 55],
+    "Paying clients": [0, 0, 1, 1, 2, 3], "LinkedIn followers": [420, 510, 640, 790, 950, 1120], "Leads generated": [2, 4, 5, 9, 8, 12],
+    "Discovery calls": [0, 1, 2, 3, 2, 4], Customers: [5, 9, 14, 18, 25, 31], "Social followers": [300, 380, 460, 600, 720, 850],
+    Subscribers: [60, 85, 120, 160, 190, 240], "Community members": [40, 55, 70, 90, 105, 120], "Applications sent": [3, 5, 4, 6, 8, 5],
+    Interviews: [0, 0, 1, 0, 1, 2], "Companies contacted": [4, 6, 8, 5, 9, 7],
+  };
+  const vScale: Record<string, number> = { revops: 1, tgs: 0.6, "remote-hunt": 0.35, "ee-career": 1 };
+  const metric_entries: MetricEntry[] = metrics.flatMap((m) => {
+    const series = growth[m.name];
+    if (!series) return [];
+    const slug = ventures.find((v) => v.id === m.venture_id)!.slug;
+    const scale = m.category === "revenue" || m.category === "expense" ? vScale[slug] ?? 1 : 1;
+    return series.map((val, i) => ({
+      id: id(), metric_id: m.id, value: Math.round(val * scale), note: null, created_at: now,
+      entry_date: addDays(startOfMonth(addMonths(t0, i - 5)), 4),
+    })).filter((e) => e.entry_date <= t0);
+  });
+  const prevQ = periodFor("quarterly", addMonths(q.start, -1));
+  const quarterly_reviews: QuarterlyReview[] = [{
+    id: id(), venture_id: ventures[0].id, year: Number(prevQ.start.slice(0, 4)), quarter: Math.floor(Number(prevQ.start.slice(5, 7)) / 3) + 1,
+    objectives_achieved: "Published consistently on LinkedIn; first automation demo built.", evidence_of_demand: "Two inbound enquiries after the CRM post.",
+    experiments: "Weekly carousel posts; cold outreach to agencies.", what_worked: "Educational posts drove most profile views.",
+    what_failed: "Cold outreach to agencies had no replies.", lessons: "Lead with case studies, not services.",
+    next_priorities: "Land first paying client; publish one case study.", decision: "continue", decision_reason: "Clear early demand signals.", created_at: now,
+  }];
+
   return {
-    ventures, pillars, tasks, projects, milestones, goals, weekly_reviews: [], ideas: [], wins, links,
+    ventures, pillars, tasks, projects, milestones, goals, weekly_reviews: [], metrics, metric_entries, quarterly_reviews, settings: { currency: "USD" }, ideas: [], wins, links,
     quotes: [
       { id: id(), text: "Small deeds done are better than great deeds planned.", author: "Peter Marshall" },
       { id: id(), text: "Progress, not perfection.", author: "Unknown" },

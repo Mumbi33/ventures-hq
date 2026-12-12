@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { FolderKanban, Lightbulb, ListTodo, Pencil, Plus, Target, Trophy } from "lucide-react";
 import { GoalCard } from "@/components/GoalCard";
+import { MetricsCard } from "@/components/MetricsCard";
 import { useStore } from "@/lib/store";
 import { useForms } from "@/components/forms";
 import { PillarManager } from "@/components/PillarManager";
@@ -88,6 +89,8 @@ export default function VenturePage() {
               <EmptyState title="No objectives for this quarter">What would make this quarter a success for {venture.name}?</EmptyState>
             )}
           </Card>
+
+          <MetricsCard venture={venture} />
 
           {/* Tasks */}
           <Card>

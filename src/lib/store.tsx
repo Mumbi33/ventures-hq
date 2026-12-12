@@ -10,7 +10,7 @@ import type { Session } from "@supabase/supabase-js";
 import { getSupabase, supabaseConfigured } from "./supabase";
 import { DEFAULT_VENTURES } from "./defaults";
 import { nextOccurrence } from "./dates";
-import type { DismissedSuggestion, Goal, Idea, LinkItem, Milestone, Pillar, Project, Quote, Task, Venture, WeeklyReview, Win } from "./types";
+import type { DismissedSuggestion, Goal, Idea, LinkItem, Metric, MetricEntry, Milestone, Pillar, Project, QuarterlyReview, Quote, Task, UserSettings, Venture, WeeklyReview, Win } from "./types";
 import type { WinSuggestion } from "./suggestions";
 
 export interface Data {
@@ -21,6 +21,10 @@ export interface Data {
   milestones: Milestone[];
   goals: Goal[];
   weekly_reviews: WeeklyReview[];
+  metrics: Metric[];
+  metric_entries: MetricEntry[];
+  quarterly_reviews: QuarterlyReview[];
+  settings: UserSettings;
   ideas: Idea[];
   wins: Win[];
   links: LinkItem[];
@@ -28,13 +32,14 @@ export interface Data {
   dismissed: string[];
 }
 
-export type RowKey = "ventures" | "pillars" | "tasks" | "projects" | "milestones" | "goals" | "weekly_reviews" | "ideas" | "wins" | "links";
+export type RowKey = "ventures" | "pillars" | "tasks" | "projects" | "milestones" | "goals" | "weekly_reviews" | "metrics" | "metric_entries" | "quarterly_reviews" | "ideas" | "wins" | "links";
 type Row<K extends RowKey> = Data[K][number];
 /** Tables that have no archived_at column (rows are edited or deleted instead). */
-const NO_ARCHIVE: RowKey[] = ["milestones", "wins", "links", "weekly_reviews"];
+const NO_ARCHIVE: RowKey[] = ["milestones", "wins", "links", "weekly_reviews", "metric_entries", "quarterly_reviews"];
+export const DEFAULT_SETTINGS: UserSettings = { currency: "USD" };
 
 const EMPTY: Data = {
-  ventures: [], pillars: [], tasks: [], projects: [], milestones: [], goals: [], weekly_reviews: [], ideas: [], wins: [], links: [], quotes: [], dismissed: [],
+  ventures: [], pillars: [], tasks: [], projects: [], milestones: [], goals: [], weekly_reviews: [], metrics: [], metric_entries: [], quarterly_reviews: [], settings: DEFAULT_SETTINGS, ideas: [], wins: [], links: [], quotes: [], dismissed: [],
 };
 
 export type Mode = "live" | "preview";
@@ -65,6 +70,7 @@ interface StoreValue {
   toggleTask: (task: Task) => Promise<void>;
   carryOver: (taskIds: string[], newDate: string) => Promise<void>;
   acceptSuggestion: (s: WinSuggestion) => Promise<void>;
+  saveSettings: (patch: Partial<UserSettings>) => Promise<boolean>;
   dismissSuggestion: (key: string) => Promise<void>;
 }
 
@@ -145,13 +151,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await seedWorkspace(s.user.id);
         ventures = await fetchAll<Venture>("ventures");
       }
-      const [pillars, tasks, projects, milestones, goals, weekly_reviews, ideas, wins, links, quotes, dismissed] = await Promise.all([
+      const [pillars, tasks, projects, milestones, goals, weekly_reviews, metrics, metric_entries, quarterly_reviews, settings, ideas, wins, links, quotes, dismissed] = await Promise.all([
         fetchAll<Pillar>("pillars"),
         fetchAll<Task>("tasks"),
         fetchAll<Project>("projects"),
         fetchAll<Milestone>("milestones"),
         fetchAll<Goal>("goals"),
         fetchAll<WeeklyReview>("weekly_reviews"),
+        fetchAll<Metric>("metrics"),
+        fetchAll<MetricEntry>("metric_entries"),
+        fetchAll<QuarterlyReview>("quarterly_reviews"),
+        // Settings are optional: if the Phase 3 migration hasn't run yet, fall back to defaults.
+        getSupabase()!.from("user_settings").select("currency").maybeSingle().then(({ data, error }) =>
+          error ? DEFAULT_SETTINGS : { ...DEFAULT_SETTINGS, ...(data ?? {}) } as UserSettings),
         fetchAll<Idea>("ideas"),
         fetchAll<Win>("wins"),
         fetchAll<LinkItem>("links"),
@@ -161,7 +173,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return (data as DismissedSuggestion[]).map((d) => d.suggestion_key);
         }),
       ]);
-      setData({ ventures, pillars, tasks, projects, milestones, goals, weekly_reviews, ideas, wins, links, quotes, dismissed });
+      setData({ ventures, pillars, tasks, projects, milestones, goals, weekly_reviews, metrics, metric_entries, quarterly_reviews, settings, ideas, wins, links, quotes, dismissed });
       setStatus("ready");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -328,11 +340,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [notify]);
 
+  const saveSettings = useCallback(async (patch: Partial<UserSettings>) => {
+    const prev = dataRef.current.settings;
+    setData((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
+    if (modeRef.current === "preview") return true;
+    const { error: err } = await getSupabase()!.from("user_settings").upsert({ ...prev, ...patch, updated_at: new Date().toISOString() });
+    if (err) {
+      setData((d) => ({ ...d, settings: prev }));
+      notify("error", `Couldn't save settings: ${err.message}`);
+      return false;
+    }
+    return true;
+  }, [notify]);
+
   const value = useMemo<StoreValue>(() => ({
     mode, status, error, session, data, toasts, notify, dismissToast, enterPreview, exitPreview, signOut, reload,
-    insert, update, remove, toggleTask, carryOver, acceptSuggestion, dismissSuggestion,
+    insert, update, remove, toggleTask, carryOver, acceptSuggestion, dismissSuggestion, saveSettings,
   }), [mode, status, error, session, data, toasts, notify, dismissToast, enterPreview, exitPreview, signOut, reload,
-    insert, update, remove, toggleTask, carryOver, acceptSuggestion, dismissSuggestion]);
+    insert, update, remove, toggleTask, carryOver, acceptSuggestion, dismissSuggestion, saveSettings]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

@@ -1,12 +1,13 @@
 "use client";
 
 import { Download, LogOut, RefreshCw } from "lucide-react";
+import { Select } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { Button, Card, CardTitle, PageHeader } from "@/components/ui";
 import { today } from "@/lib/dates";
 
 export default function SettingsPage() {
-  const { data, mode, session, signOut, reload, notify } = useStore();
+  const { data, mode, session, signOut, reload, notify, saveSettings } = useStore();
 
   function exportJson() {
     const { quotes, ...rest } = data;
@@ -28,7 +29,7 @@ export default function SettingsPage() {
 
   const counts = [
     ["Ventures", data.ventures.length], ["Pillars", data.pillars.length], ["Tasks", data.tasks.length],
-    ["Projects", data.projects.length], ["Milestones", data.milestones.length], ["Goals", data.goals.length], ["Wins", data.wins.length], ["Ideas", data.ideas.length], ["Links", data.links.length],
+    ["Projects", data.projects.length], ["Milestones", data.milestones.length], ["Goals", data.goals.length], ["Metrics", data.metrics.length], ["Entries", data.metric_entries.length], ["Reviews", data.quarterly_reviews.length + data.weekly_reviews.length], ["Wins", data.wins.length], ["Ideas", data.ideas.length], ["Links", data.links.length],
   ] as const;
 
   return (
@@ -48,6 +49,16 @@ export default function SettingsPage() {
               </div>
             </div>
           )}
+        </Card>
+        <Card>
+          <CardTitle>Preferences</CardTitle>
+          <label className="grid gap-1.5 text-sm">
+            <span className="font-medium text-ink-soft">Currency for revenue and expenses</span>
+            <Select className="sm:w-64" value={data.settings.currency} onChange={async (e) => { if (await saveSettings({ currency: e.target.value })) notify("success", "Currency saved"); }}>
+              {["ZMW", "USD", "EUR", "GBP", "ZAR", "KES", "NGN"].map((c) => <option key={c} value={c}>{c}</option>)}
+            </Select>
+            <span className="text-xs text-muted">Changes how amounts are displayed; it does not convert existing values.</span>
+          </label>
         </Card>
         <Card>
           <CardTitle>Your data</CardTitle>

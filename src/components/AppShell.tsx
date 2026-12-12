@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3, CalendarCheck, ClipboardList, Home, LogOut, Menu, Plus, Settings, Trophy, X, AlertCircle, Eye,
-  CheckSquare, Lightbulb, FolderPlus, Target,
+  CheckSquare, Lightbulb, FolderPlus, Target, LineChart,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { FormsProvider, useForms } from "./forms";
@@ -40,8 +40,8 @@ function useNav(): { main: NavItem[]; ventures: NavItem[]; later: NavItem[] } {
       .map((v) => ({ href: `/ventures/${v.slug}`, label: v.name, icon: <VentureIcon icon={v.icon} size={18} />, color: v.color })),
     later: [
       { href: "/planning", label: "Tasks & Planning", icon: <ClipboardList size={18} /> },
-      { href: "/analytics", label: "Analytics & Progress", icon: <BarChart3 size={18} />, phase: 3 },
-      { href: "/reviews", label: "Quarterly Reviews", icon: <CalendarCheck size={18} />, phase: 3 },
+      { href: "/analytics", label: "Analytics & Progress", icon: <BarChart3 size={18} /> },
+      { href: "/reviews", label: "Quarterly Reviews", icon: <CalendarCheck size={18} /> },
       { href: "/wins", label: "Wins & Milestones", icon: <Trophy size={18} /> },
       { href: "/settings", label: "Settings", icon: <Settings size={18} /> },
     ],
@@ -99,7 +99,7 @@ function Brand() {
 }
 
 function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { openTask, openWin, openProject, openIdea, openGoal } = useForms();
+  const { openTask, openWin, openProject, openIdea, openGoal, openEntry } = useForms();
   if (!open) return null;
   const items = [
     { label: "Set a goal", icon: <Target size={18} />, run: () => openGoal() },
@@ -107,6 +107,7 @@ function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () => void }
     { label: "Record a win", icon: <Trophy size={18} />, run: () => openWin() },
     { label: "Create a project", icon: <FolderPlus size={18} />, run: () => openProject() },
     { label: "Add an idea", icon: <Lightbulb size={18} />, run: () => openIdea() },
+    { label: "Record a metric", icon: <LineChart size={18} />, run: () => openEntry() },
   ];
   return (
     <div className="fixed inset-0 z-40 lg:hidden">

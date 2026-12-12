@@ -16,8 +16,8 @@
 |---|---|---|
 | **1** | Foundation, design system, navigation, Supabase connection, sign-in, full database schema + security, dashboard, venture pages, editable pillars, tasks (create/edit/complete/archive/recurring/carry-forward/filters), automatic progress, Wins & Milestones (timeline, attachments, auto-suggestions), basic projects & ideas, JSON export | ✅ Built |
 | **2** | Day/week/month/quarter planning views with period navigation, goals at every level (linked tasks, roll-up into bigger goals, measurable targets, carry-forward), quarterly objectives on venture pages, project pages with milestones and reasoned progress override, weekly snapshot & weekly review | ✅ Built |
-| **3** | Business metrics (configurable per venture), revenue/expense tracking, analytics charts, quarterly viability reviews with Continue/Adjust/Pause/Stop decision | Next |
-| **4** | Installable PWA, mobile refinement, reminders/notifications, CSV export & backups, deployment to Vercel (with GitHub) | |
+| **3** | Business metrics (configurable per venture), revenue/expense tracking, analytics charts, quarterly viability reviews with Continue/Adjust/Pause/Stop decision (always chosen by you), Analytics page separating activity from outcomes, currency setting | ✅ Built |
+| **4** | Installable PWA, mobile refinement, reminders/notifications, CSV export & backups, deployment to Vercel (with GitHub) | Next |
 
 ## External accounts
 

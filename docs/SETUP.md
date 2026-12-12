@@ -52,7 +52,8 @@ Both files are safe to run more than once — they never delete or overwrite exi
 
 > **Later updates:** each new phase may add a file to `supabase/migrations/`. Run any new file the
 > same way, oldest first (the file names start with the date). Phase 2 added
-> `20261213000000_goal_current_value.sql`. These files only *add* things.
+> `20261213000000_goal_current_value.sql`; Phase 3 added `20261214000000_phase3_metrics.sql`
+> (it creates the `user_settings` table, so **Run and enable RLS** is fine). These files only *add* things.
 >
 > When the editor offers **Run and enable RLS**, that is safe for files that create tables. For files
 > that only add rows or columns, choose **Run without RLS**: the helper can misread ordinary text as a table name.

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import {
-  ArrowRight, CalendarClock, Flag, Target, CheckSquare, FolderPlus, Lightbulb, Quote as QuoteIcon, Sun, Trophy, TrendingUp, AlertTriangle,
+  ArrowRight, CalendarClock, Flag, Target, LineChart as LineChartIcon, CheckSquare, FolderPlus, Lightbulb, Quote as QuoteIcon, Sun, Trophy, TrendingUp, AlertTriangle,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useForms } from "@/components/forms";
@@ -22,7 +22,7 @@ function greeting() {
 
 export default function DashboardPage() {
   const { data } = useStore();
-  const { openTask, openWin, openProject, openIdea, openGoal } = useForms();
+  const { openTask, openWin, openProject, openIdea, openGoal, openEntry } = useForms();
   const t0 = today();
   const week = periodFor("weekly", t0);
   const ventures = data.ventures.filter(isActive).sort((a, b) => a.sort_order - b.sort_order);
@@ -81,12 +81,13 @@ export default function DashboardPage() {
       )}
 
       {/* Quick actions */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {[
           { label: "Add task", icon: <CheckSquare size={17} />, run: () => openTask(), tone: "bg-sage-50 text-sage-700 hover:bg-sage-100" },
           { label: "Record win", icon: <Trophy size={17} />, run: () => openWin(), tone: "bg-honey-50 text-honey-700 hover:bg-honey-100" },
           { label: "Create project", icon: <FolderPlus size={17} />, run: () => openProject(), tone: "bg-lavender-50 text-lavender-700 hover:bg-lavender-100" },
           { label: "Add idea", icon: <Lightbulb size={17} />, run: () => openIdea(), tone: "bg-blush-50 text-blush-700 hover:bg-blush-100" },
+          { label: "Record metric", icon: <LineChartIcon size={17} />, run: () => openEntry(), tone: "bg-sand/60 text-ink-soft hover:bg-sand col-span-2 sm:col-span-1" },
         ].map((a) => (
           <button key={a.label} type="button" onClick={a.run} className={cn("flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-medium transition-colors", a.tone)}>
             {a.icon}{a.label}
