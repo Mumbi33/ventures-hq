@@ -1,0 +1,28 @@
+# 2027 Ventures HQ — Implementation plan
+
+## Architecture in plain language
+
+- **Next.js + TypeScript + Tailwind** for the app itself.
+- **Supabase** stores your data and handles sign-in. Security is enforced *in the database*
+  (Row Level Security), so even if someone found the app's address, they couldn't read your data.
+- The app loads your whole workspace once after sign-in and keeps it in memory. Every change
+  shows on screen instantly (progress bars move the moment you tick a task), then saves to
+  Supabase in the background. If a save fails, the change is undone and you see an error.
+- **Preview mode** (sample data, saves nothing) lets you explore the design before connecting Supabase.
+
+## Phases
+
+| Phase | Scope | Status |
+|---|---|---|
+| **1** | Foundation, design system, navigation, Supabase connection, sign-in, full database schema + security, dashboard, venture pages, editable pillars, tasks (create/edit/complete/archive/recurring/carry-forward/filters), automatic progress, Wins & Milestones (timeline, attachments, auto-suggestions), basic projects & ideas, JSON export | ✅ Built |
+| **2** | Daily/weekly/monthly planning views, weekly & monthly objectives (goals), quarterly objectives, full project management with milestones, weekly reviews & snapshots | Next |
+| **3** | Business metrics (configurable per venture), revenue/expense tracking, analytics charts, quarterly viability reviews with Continue/Adjust/Pause/Stop decision | |
+| **4** | Installable PWA, mobile refinement, reminders/notifications, CSV export & backups, deployment to Vercel (with GitHub) | |
+
+## External accounts
+
+| Account | Needed for | When |
+|---|---|---|
+| Supabase | Database + sign-in | Now (Phase 1) — see `docs/SETUP.md` |
+| GitHub | Storing the code, required by Vercel | Phase 4 |
+| Vercel | Hosting the live app | Phase 4 |

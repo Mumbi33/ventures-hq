@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   2027 Ventures HQ design tokens
+   Warm ivory surfaces, muted sage, dusty lavender, soft blush, honey accent,
+   deep charcoal type. Use these tokens everywhere instead of raw hex values.
+   --------------------------------------------------------------------------- */
+@theme {
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), ui-serif, Georgia, serif;
+
+  --color-cream: #fbf8f3;
+  --color-ivory: #fffdf9;
+  --color-sand: #ede7de;
+  --color-sand-dark: #ddd5c9;
+
+  --color-charcoal: #2b2a2e;
+  --color-ink-soft: #4a484f;
+  --color-muted: #75717a;
+  --color-faint: #a9a5ad;
+
+  --color-sage-50: #f2f5f0;
+  --color-sage-100: #e2e9dd;
+  --color-sage-200: #cbd7c3;
+  --color-sage-300: #b2c3a7;
+  --color-sage-500: #869a7a;
+  --color-sage-600: #6c8162;
+  --color-sage-700: #54664c;
+
+  --color-lavender-50: #f5f2f9;
+  --color-lavender-100: #e9e3f1;
+  --color-lavender-200: #d8cee6;
+  --color-lavender-300: #c3b5d7;
+  --color-lavender-500: #9a87b5;
+  --color-lavender-600: #7f6d9a;
+  --color-lavender-700: #65577c;
+
+  --color-blush-50: #fcf3f1;
+  --color-blush-100: #f7e3de;
+  --color-blush-200: #f0cec6;
+  --color-blush-300: #e8b9ae;
+  --color-blush-500: #d4917f;
+  --color-blush-600: #b97564;
+  --color-blush-700: #985d4f;
+
+  --color-honey-50: #fbf6ec;
+  --color-honey-100: #f5ead3;
+  --color-honey-200: #ecdab4;
+  --color-honey-300: #e0c690;
+  --color-honey-500: #c3a05f;
+  --color-honey-600: #a58447;
+  --color-honey-700: #846936;
+
+  --shadow-soft: 0 1px 2px rgb(43 42 46 / 0.04), 0 4px 16px rgb(43 42 46 / 0.05);
+  --shadow-lift: 0 2px 4px rgb(43 42 46 / 0.05), 0 12px 32px rgb(43 42 46 / 0.08);
+
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  html {
+    background: var(--color-cream);
+    color: var(--color-charcoal);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-lavender-500);
+    outline-offset: 2px;
+  }
+  input, select, textarea, button {
+    font: inherit;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up { animation: fade-up 0.35s ease-out both; }
+
+@keyframes pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+.animate-pop { animation: pop 0.3s ease-out both; }
