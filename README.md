@@ -6,7 +6,7 @@ RevOps & AI Automation, TGS, Remote Hunt and an Electrical Engineering career.
 - **Setup (your steps):** [docs/SETUP.md](docs/SETUP.md)
 - **Plan & phases:** [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
 - **Database schema:** [docs/SCHEMA.md](docs/SCHEMA.md)
-- **Put it online (GitHub + Vercel):** [docs/DEPLOY.md](docs/DEPLOY.md)
+- **Put it online (GitHub + Netlify):** [docs/DEPLOY.md](docs/DEPLOY.md)
 
 ## Commands
 

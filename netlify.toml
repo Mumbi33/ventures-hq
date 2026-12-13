@@ -1,0 +1,9 @@
+# Netlify build settings for 2027 Ventures HQ.
+# Netlify detects Next.js and adds its Next.js runtime automatically.
+# Your Supabase values are NOT stored here: add them in Netlify → Site configuration → Environment variables.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"

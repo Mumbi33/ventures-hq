@@ -1,77 +1,79 @@
 # Putting Ventures HQ online
 
-This gives the app a permanent web address (like `ventures-hq.vercel.app`) that works on your
-phone and laptop without running anything on your computer. It takes about 20 minutes and uses
-two free services:
+This gives the app a permanent web address (like `ventures-hq.netlify.app`) that works on your
+phone and laptop without running anything on your computer. It uses two free services:
 
 - **GitHub** keeps a private copy of the code.
-- **Vercel** runs the app from that copy, and updates it automatically whenever the code changes.
+- **Netlify** runs the app from that copy, and updates it automatically whenever the code changes.
 
 Your data stays in Supabase, where it already is. Nothing about your data changes.
+
+> **Why Netlify and not Vercel?** Some internet providers can't reach Vercel at all, which would
+> mean the app only works on certain connections. Netlify loads on all of them.
 
 > You never need to paste a password or secret key into chat. Everything below happens in your
 > own browser.
 
 ---
 
-## Step 1: Create a GitHub account and a private repository
+## Step 1: GitHub repository ✅ done
 
-1. Go to **github.com** and sign up (free). Verify your email.
-2. Click the **+** (top right), then **New repository**.
-3. Name: `ventures-hq`. Choose **Private**. Leave “Add a README” **unticked**, and don't add a
-   .gitignore or licence (the project already has them).
-4. Click **Create repository**. Leave that page open: it shows your repository's address, like
-   `https://github.com/YOUR-NAME/ventures-hq.git`.
+Your code is in the private repository `ventures-hq` on your GitHub account.
 
-## Step 2: Send the code to GitHub
+## Step 2: Send the code to GitHub ✅ done
 
-In the project folder, open a terminal (in VS Code: **Terminal → New Terminal**) and run these,
-replacing `YOUR-NAME` with your GitHub username:
+Whenever there are new changes, they go up with this command, run in the project folder:
 
 ```powershell
-git remote add origin https://github.com/YOUR-NAME/ventures-hq.git
+git push
 ```
 
-```powershell
-git push -u origin main
-```
+`.env.local` (your Supabase keys) is never uploaded; the project keeps it on your computer only.
 
-A browser window will ask you to sign in to GitHub and authorise **Git Credential Manager**.
-That's the secure way to connect, so you never type a password in the terminal. When it finishes,
-refresh the GitHub page and you'll see the project files.
+## Step 3: Create the site on Netlify
 
-`.env.local` (your Supabase keys) is **not** uploaded; the project is set up to keep it on your
-computer only.
+1. Go to **app.netlify.com** and click **Sign up**. Choose **Sign up with GitHub** and authorise
+   Netlify. If asked about a plan, pick the free one (called **Free** or **Starter**). If it asks
+   what you're working on, any answer is fine.
+2. Click **Add new project** (it may say **Add new site**), then **Import an existing project**.
+3. Choose **GitHub**. A GitHub window asks which repositories Netlify may see: choose
+   **Only select repositories**, pick `ventures-hq`, then **Install** / **Save**.
+4. Back on Netlify, click `ventures-hq`.
+5. **Project name:** type something like `ventures-hq-mumbi` (this becomes your web address,
+   `ventures-hq-mumbi.netlify.app`; it must be unique, so add letters if it's taken).
+6. **Build settings** are filled in from the project automatically: build command `npm run build`,
+   publish directory `.next`. Leave them as they are.
+7. **Environment variables:** click **Add environment variables** (or **Add variables → Add a single
+   variable**) and add these two, copying the values from your `.env.local` file
+   (open it in Notepad):
 
-## Step 3: Create the app on Vercel
-
-1. Go to **vercel.com**, click **Sign Up**, choose the **Hobby** (free) plan, and **Continue with GitHub**.
-2. Click **Add New… → Project**. Find `ventures-hq` and click **Import**
-   (if it isn't listed, click “Adjust GitHub App permissions” and allow access to that repository).
-3. Vercel recognises it as Next.js automatically. Before deploying, open **Environment Variables**
-   and add the same two values that are in your `.env.local` file
-   (open that file in Notepad to copy them):
-
-   | Name | Value |
+   | Key | Value |
    |---|---|
    | `NEXT_PUBLIC_SUPABASE_URL` | your Supabase project URL |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | your Supabase anon / publishable key |
 
-   These are the public connection values. They're designed to be used in a browser, and your
-   data is protected by sign-in plus the database security rules. Never add the
-   `service_role` / secret key anywhere.
-4. Click **Deploy** and wait 1–3 minutes. You'll get an address like `ventures-hq-abc.vercel.app`.
-   (You can pick a nicer one under **Settings → Domains**, e.g. `ventures-hq-yourname.vercel.app`.)
+   These are the public connection values. They're designed to be used in a browser, and your data
+   is protected by sign-in plus the database security rules. If Netlify offers to mark them
+   "secret", leave that **off**: the app needs them in the browser, and Netlify's secret scanning can
+   stop the build if they're marked secret. Never add the `service_role` / secret key anywhere.
+8. Click **Deploy**. The first build takes 2–5 minutes; you can watch it under **Deploys**.
+   When it says **Published**, click the address at the top of the page.
+
+> If the build fails, open the failed deploy, scroll to the red lines near the end of the log,
+> and send them to Claude in chat (they contain no secrets).
+>
+> Forgot the environment variables, or changed them later? Add them under **Project configuration →
+> Environment variables**, then **Deploys → Trigger deploy → Deploy project** so the app picks them up.
 
 ## Step 4: Tell Supabase the new address
 
 1. In Supabase: **Authentication → URL Configuration**.
-2. Set **Site URL** to your Vercel address, e.g. `https://ventures-hq-abc.vercel.app`.
+2. Set **Site URL** to your Netlify address, e.g. `https://ventures-hq-mumbi.netlify.app`.
 3. Under **Redirect URLs**, add the same address followed by `/**`, then save.
 
 ## Step 5: Sign in and install it
 
-1. Open your Vercel address and sign in with your usual email and password. All your data is there.
+1. Open your Netlify address and sign in with your usual email and password. All your data is there.
 2. **Install it:**
    - **Android (Chrome):** menu ⋮ → **Install app**.
    - **iPhone/iPad:** open it in **Safari** → **Share** → **Add to Home Screen**.
@@ -84,8 +86,9 @@ computer only.
 
 ## Afterwards
 
-- **Updates are automatic.** Whenever new code is pushed to GitHub (`git push`), Vercel rebuilds
+- **Updates are automatic.** Whenever new code is pushed to GitHub (`git push`), Netlify rebuilds
   and the live app updates within a few minutes. The installed app picks it up the next time it opens.
+- **Free plan limits** are far above what a personal app uses. Netlify emails you if a limit is ever close.
 - **Backups.** Once a month, go to **Settings → Your data → Download backup** and keep the file
   somewhere safe (Google Drive, OneDrive). The app shows when you last did it. **Restore** only ever
   adds missing records back; it never overwrites anything.
