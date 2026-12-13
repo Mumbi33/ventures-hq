@@ -48,9 +48,13 @@ export default function LoginPage() {
             <div className="grid gap-3">
               <h1 className="text-2xl font-semibold">Connect your database</h1>
               <p className="text-sm text-muted">
-                Supabase isn&apos;t connected yet. Follow <code className="rounded bg-sand px-1">docs/SETUP.md</code> to create your project and add
-                the two values to <code className="rounded bg-sand px-1">.env.local</code>, then restart the app.
+                This copy of the app was built without your Supabase connection values
+                (<code className="rounded bg-sand px-1">NEXT_PUBLIC_SUPABASE_URL</code> and <code className="rounded bg-sand px-1">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>).
               </p>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+                <li><strong>Online (Netlify):</strong> add both under Project configuration → Environment variables, then Deploys → Trigger deploy → Clear cache and deploy project.</li>
+                <li><strong>On your computer:</strong> put them in <code className="rounded bg-sand px-1">.env.local</code> and restart <code className="rounded bg-sand px-1">npm run dev</code>.</li>
+              </ul>
             </div>
           )}
           <div className="mt-6 border-t border-sand pt-5 text-center">
