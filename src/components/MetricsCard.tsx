@@ -3,12 +3,13 @@
 import { useMemo, useState } from "react";
 import { BarChart3, History, Pencil, Plus, TrendingDown, TrendingUp } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { delta, finances, formatNumber, lastPeriods, metricSeries, metricValue, templatesFor } from "@/lib/metrics";
+import { delta, finances, formatNumber, lastPeriods, metricSeries, metricValue } from "@/lib/metrics";
+import { VENTURE_TYPES, typeForSlug, ventureType, type VentureTypeId } from "@/lib/venture-types";
 import { formatLong, periodFor, periodLabel, shiftPeriod, today } from "@/lib/dates";
 import type { Metric, Venture } from "@/lib/types";
 import { useForms } from "./forms";
 import { CHART_COLOR } from "./charts";
-import { Badge, Button, Card, CardTitle, Modal, ProgressBar, cn } from "./ui";
+import { Badge, Button, Card, CardTitle, Modal, ProgressBar, Select, cn } from "./ui";
 
 function Sparkline({ values, color }: { values: (number | null)[]; color: string }) {
   const pts = values.map((v, i) => ({ v, i })).filter((p): p is { v: number; i: number } => p.v !== null);
@@ -90,8 +91,10 @@ export function MetricsCard({ venture }: { venture: Venture }) {
   const cur = data.settings.currency;
   const t0 = today();
   const metrics = data.metrics.filter((m) => m.venture_id === venture.id && !m.archived_at).sort((a, b) => a.sort_order - b.sort_order);
-  const templates = templatesFor(venture.slug);
+  const [typeId, setTypeId] = useState<VentureTypeId>(() => typeForSlug(venture.slug));
+  const templates = ventureType(typeId).metrics;
   const [picked, setPicked] = useState<Set<string>>(() => new Set(templates.map((t) => t.name)));
+  const chooseType = (id: VentureTypeId) => { setTypeId(id); setPicked(new Set(ventureType(id).metrics.map((t) => t.name))); };
   const months = useMemo(() => lastPeriods("monthly", 6, t0), [t0]);
   const color = CHART_COLOR[venture.color] ?? CHART_COLOR.sage;
 
@@ -158,6 +161,12 @@ export function MetricsCard({ venture }: { venture: Venture }) {
       {metrics.length === 0 ? (
         <div className="grid gap-3">
           <p className="text-sm text-muted">Choose what to track for {venture.name}. You can rename, add or archive metrics any time.</p>
+          <label className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-ink-soft">Suggestions for</span>
+            <Select className="w-auto!" value={typeId} onChange={(e) => chooseType(e.target.value as VentureTypeId)}>
+              {VENTURE_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </Select>
+          </label>
           <ul className="grid gap-1 sm:grid-cols-2">
             {templates.map((t) => (
               <li key={t.name}>

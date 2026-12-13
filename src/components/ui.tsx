@@ -16,6 +16,8 @@ export const THEME: Record<VentureColor, { bar: string; soft: string; text: stri
   blush: { bar: "bg-blush-500", soft: "bg-blush-50", text: "text-blush-700", ring: "stroke-blush-500", dot: "bg-blush-500", border: "border-blush-200" },
   lavender: { bar: "bg-lavender-500", soft: "bg-lavender-50", text: "text-lavender-700", ring: "stroke-lavender-500", dot: "bg-lavender-500", border: "border-lavender-200" },
   honey: { bar: "bg-honey-500", soft: "bg-honey-50", text: "text-honey-700", ring: "stroke-honey-500", dot: "bg-honey-500", border: "border-honey-200" },
+  sky: { bar: "bg-sky-500", soft: "bg-sky-50", text: "text-sky-700", ring: "stroke-sky-500", dot: "bg-sky-500", border: "border-sky-200" },
+  clay: { bar: "bg-clay-500", soft: "bg-clay-50", text: "text-clay-700", ring: "stroke-clay-500", dot: "bg-clay-500", border: "border-clay-200" },
 };
 export const themeOf = (c?: string | null) => THEME[(c as VentureColor) ?? "sage"] ?? THEME.sage;
 
@@ -101,6 +103,8 @@ const badgeTones = {
   blush: "bg-blush-100 text-blush-700",
   lavender: "bg-lavender-100 text-lavender-700",
   honey: "bg-honey-100 text-honey-700",
+  sky: "bg-sky-100 text-sky-700",
+  clay: "bg-clay-100 text-clay-700",
 };
 export function Badge({ tone = "neutral", children, className }: { tone?: keyof typeof badgeTones; children: ReactNode; className?: string }) {
   return <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", badgeTones[tone], className)}>{children}</span>;

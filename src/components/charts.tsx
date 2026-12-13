@@ -14,6 +14,8 @@ export const CHART_COLOR: Record<string, string> = {
   blush: "#d9708a",
   lavender: "#5b4aa8",
   honey: "#d6a535",
+  sky: "#4f9fd1",
+  clay: "#803a1f",
 };
 const SURFACE = "#fffdf9";
 const GRID = "#ede7de";

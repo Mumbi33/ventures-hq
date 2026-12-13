@@ -51,6 +51,22 @@
   --color-honey-600: #a58447;
   --color-honey-700: #846936;
 
+  --color-sky-50: #eef4f8;
+  --color-sky-100: #dbe8f1;
+  --color-sky-200: #c0d6e6;
+  --color-sky-300: #a2c2d9;
+  --color-sky-500: #6f9cbf;
+  --color-sky-600: #56829f;
+  --color-sky-700: #426680;
+
+  --color-clay-50: #f8f0ec;
+  --color-clay-100: #f0dfd6;
+  --color-clay-200: #e3c5b6;
+  --color-clay-300: #d3a893;
+  --color-clay-500: #b47a5f;
+  --color-clay-600: #976249;
+  --color-clay-700: #774b37;
+
   --shadow-soft: 0 1px 2px rgb(43 42 46 / 0.04), 0 4px 16px rgb(43 42 46 / 0.05);
   --shadow-lift: 0 2px 4px rgb(43 42 46 / 0.05), 0 12px 32px rgb(43 42 46 / 0.08);
 

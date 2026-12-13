@@ -106,7 +106,7 @@ export function RemindersCard() {
 
 // --------------------------------------------------------------------------- Data
 export function DataCard() {
-  const { data, mode, reload, notify } = useStore();
+  const { allData: data, mode, reload, notify } = useStore(); // backups always include archived ventures
   const [table, setTable] = useState<CsvTable>("tasks");
   const [plan, setPlan] = useState<RestorePlan | null>(null);
   const [busy, setBusy] = useState<string | null>(null);

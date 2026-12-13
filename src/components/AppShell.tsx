@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3, CalendarCheck, ClipboardList, Home, LogOut, Menu, Plus, Settings, Trophy, X, AlertCircle, Eye,
-  CheckSquare, Lightbulb, FolderPlus, Target, LineChart,
+  CheckSquare, Lightbulb, FolderPlus, Target, LineChart, Settings2,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useDailyReminder } from "@/lib/reminders";
@@ -82,7 +82,12 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav className="flex flex-col gap-1" aria-label="Main">
       {nav.main.map((i) => <NavLink key={i.href} item={i} active={isActive(i.href)} onNavigate={onNavigate} />)}
-      <div className="mb-1 mt-4 px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-faint">Ventures</div>
+      <div className="mb-1 mt-4 flex items-center justify-between px-3">
+        <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-faint">Ventures</span>
+        <Link href="/ventures" className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-muted hover:bg-sand hover:text-charcoal" aria-label="Manage ventures">
+          <Settings2 size={12} /> Manage
+        </Link>
+      </div>
       {nav.ventures.map((i) => <NavLink key={i.href} item={i} active={isActive(i.href)} onNavigate={onNavigate} />)}
       <div className="mb-1 mt-4 px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-faint">Workspace</div>
       {nav.later.map((i) => <NavLink key={i.href} item={i} active={isActive(i.href)} onNavigate={onNavigate} />)}

@@ -5,7 +5,11 @@ export type Priority = "low" | "medium" | "high" | "urgent";
 export type TaskStatus = "todo" | "in_progress" | "done";
 export type Timeframe = "daily" | "weekly" | "monthly" | "quarterly";
 export type ProjectStatus = "planned" | "active" | "on_hold" | "completed";
-export type VentureColor = "sage" | "blush" | "lavender" | "honey";
+export type VentureColor = "sage" | "blush" | "lavender" | "honey" | "sky" | "clay";
+export const VENTURE_COLORS: { id: VentureColor; label: string }[] = [
+  { id: "sage", label: "Sage" }, { id: "blush", label: "Blush" }, { id: "lavender", label: "Lavender" },
+  { id: "honey", label: "Honey" }, { id: "sky", label: "Sky" }, { id: "clay", label: "Clay" },
+];
 
 export interface Venture {
   id: string;

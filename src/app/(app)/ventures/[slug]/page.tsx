@@ -12,6 +12,7 @@ import { PillarManager } from "@/components/PillarManager";
 import { LinksCard } from "@/components/LinksCard";
 import { TaskItem } from "@/components/TaskItem";
 import { VentureIcon } from "@/components/VentureIcon";
+import { VentureEditor } from "@/components/VentureEditor";
 import { WinSuggestions } from "@/components/WinSuggestions";
 import { Badge, Button, Card, CardTitle, EmptyState, Field, Input, Modal, PRIORITY_TONE, ProgressBar, ProgressRing, Textarea, cn, themeOf } from "@/components/ui";
 import { formatLong, formatShort, periodFor, periodLabel, today } from "@/lib/dates";
@@ -20,7 +21,7 @@ import type { Venture } from "@/lib/types";
 
 export default function VenturePage() {
   const { slug } = useParams<{ slug: string }>();
-  const { data } = useStore();
+  const { data, update, notify } = useStore();
   const { openTask, openProject, openWin, openIdea, openGoal } = useForms();
   const [pillarFilter, setPillarFilter] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
@@ -29,6 +30,17 @@ export default function VenturePage() {
   const venture = data.ventures.find((v) => v.slug === slug);
   if (!venture) {
     return <EmptyState title="Venture not found">This venture doesn&apos;t exist. <Link className="underline" href="/">Back to dashboard</Link></EmptyState>;
+  }
+  if (venture.archived_at) {
+    return (
+      <EmptyState icon={<VentureIcon icon={venture.icon} size={22} />} title={`${venture.name} is archived`}
+        action={<Button onClick={async () => {
+          const order = Math.max(-1, ...data.ventures.filter((v) => !v.archived_at).map((v) => v.sort_order)) + 1;
+          if (await update("ventures", venture.id, { archived_at: null, sort_order: order })) notify("success", `${venture.name} restored`);
+        }}>Restore venture</Button>}>
+        It&apos;s paused, so its tasks, projects and metrics are hidden. Nothing was deleted. <Link className="underline" href="/ventures">Manage ventures</Link>
+      </EmptyState>
+    );
   }
   const th = themeOf(venture.color);
   const progress = ventureProgress(data.tasks, venture.id);
@@ -176,26 +188,7 @@ export default function VenturePage() {
         </div>
       </div>
 
-      {editingVenture && <VentureEditor venture={venture} onClose={() => setEditingVenture(false)} />}
+      {editingVenture && <VentureEditor existing={venture} onClose={() => setEditingVenture(false)} />}
     </div>
-  );
-}
-
-function VentureEditor({ venture, onClose }: { venture: Venture; onClose: () => void }) {
-  const { update, notify } = useStore();
-  const [name, setName] = useState(venture.name);
-  const [description, setDescription] = useState(venture.description ?? "");
-  return (
-    <Modal open onClose={onClose} title="Edit venture">
-      <form className="grid gap-4" onSubmit={async (e) => {
-        e.preventDefault();
-        if (!name.trim()) return;
-        if (await update("ventures", venture.id, { name: name.trim(), description: description.trim() || null })) { notify("success", "Venture updated"); onClose(); }
-      }}>
-        <Field label="Name">{(id) => <Input id={id} required value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-        <Field label="Description">{(id) => <Textarea id={id} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
-        <div className="flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit">Save</Button></div>
-      </form>
-    </Modal>
   );
 }

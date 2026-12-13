@@ -56,7 +56,10 @@ interface StoreValue {
   status: Status;
   error: string | null;
   session: Session | null;
+  /** What the screens show: records of archived ventures are left out. */
   data: Data;
+  /** Everything, including archived ventures' records (for backups and managing ventures). */
+  allData: Data;
   toasts: Toast[];
   notify: (kind: Toast["kind"], message: string) => void;
   dismissToast: (id: number) => void;
@@ -353,10 +356,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return true;
   }, [notify]);
 
+  // Archiving a venture pauses it: its tasks, projects, goals and metrics leave the active screens
+  // (they're kept, and come back when the venture is restored). Wins and reviews stay as history.
+  const visible = useMemo<Data>(() => {
+    const live = new Set(data.ventures.filter((v) => !v.archived_at).map((v) => v.id));
+    if (live.size === data.ventures.length && data.tasks.every((t) => live.has(t.venture_id))) return data;
+    const keep = <T extends { venture_id?: string | null }>(rows: T[]) => rows.filter((r) => !r.venture_id || live.has(r.venture_id));
+    const projects = keep(data.projects);
+    const projectIds = new Set(projects.map((p) => p.id));
+    const metrics = keep(data.metrics);
+    const metricIds = new Set(metrics.map((m) => m.id));
+    return {
+      ...data, projects, metrics,
+      tasks: keep(data.tasks), goals: keep(data.goals), ideas: keep(data.ideas), links: keep(data.links), pillars: keep(data.pillars),
+      milestones: data.milestones.filter((m) => projectIds.has(m.project_id)),
+      metric_entries: data.metric_entries.filter((e) => metricIds.has(e.metric_id)),
+    };
+  }, [data]);
+
   const value = useMemo<StoreValue>(() => ({
-    mode, status, error, session, data, toasts, notify, dismissToast, enterPreview, exitPreview, signOut, reload,
+    mode, status, error, session, data: visible, allData: data, toasts, notify, dismissToast, enterPreview, exitPreview, signOut, reload,
     insert, update, remove, toggleTask, carryOver, acceptSuggestion, dismissSuggestion, saveSettings,
-  }), [mode, status, error, session, data, toasts, notify, dismissToast, enterPreview, exitPreview, signOut, reload,
+  }), [mode, status, error, session, visible, data, toasts, notify, dismissToast, enterPreview, exitPreview, signOut, reload,
     insert, update, remove, toggleTask, carryOver, acceptSuggestion, dismissSuggestion, saveSettings]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

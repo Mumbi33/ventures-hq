@@ -26,3 +26,13 @@
 | Supabase | Database + sign-in | Now (Phase 1) — see `docs/SETUP.md` |
 | GitHub | Storing the code, required by Vercel | Phase 4 |
 | Vercel | Hosting the live app | Phase 4 |
+
+## After Phase 4
+
+- **Managing ventures** (`/ventures`, or “Manage” beside Ventures in the menu): add ventures with a
+  starting point (service business, product/shop, audience/community, career, learning, something
+  else) that suggests pillars and metrics you can tick; rename, recolour (six colours, chart-safe),
+  change icon, reorder, archive (pause: hidden from active screens, nothing deleted) and restore.
+  Permanent delete is only offered for archived ventures, needs the name typed to confirm, and the
+  last active venture can't be archived, so the workspace is never empty (which would re-create the
+  original four on next sign-in).
