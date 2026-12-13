@@ -57,12 +57,15 @@ export default function LoginPage() {
               </ul>
             </div>
           )}
-          <div className="mt-6 border-t border-sand pt-5 text-center">
-            <Button variant="secondary" className="w-full" onClick={() => { enterPreview(); router.replace("/"); }}>
-              <Eye size={16} /> Explore with sample data
-            </Button>
-            <p className="mt-2 text-xs text-muted">Preview mode uses sample data and saves nothing.</p>
-          </div>
+          {/* Sample-data preview is a development/testing tool: shown on your computer (npm run dev), not on the live site. */}
+          {process.env.NODE_ENV !== "production" && (
+            <div className="mt-6 border-t border-sand pt-5 text-center">
+              <Button variant="secondary" className="w-full" onClick={() => { enterPreview(); router.replace("/"); }}>
+                <Eye size={16} /> Explore with sample data
+              </Button>
+              <p className="mt-2 text-xs text-muted">Preview mode uses sample data and saves nothing. (Only shown on your computer.)</p>
+            </div>
+          )}
         </Card>
       </div>
     </main>
