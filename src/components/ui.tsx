@@ -70,7 +70,7 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
 }
 
 // ---------------- Form fields ----------------
-const fieldCls = "w-full rounded-xl border border-sand-dark bg-ivory px-3 py-2.5 text-sm text-charcoal placeholder:text-faint focus:border-lavender-500 focus:outline-none focus:ring-2 focus:ring-lavender-200";
+const fieldCls = "w-full rounded-xl border border-sand-dark bg-ivory px-3 py-2.5 text-base text-charcoal placeholder:text-faint sm:text-sm focus:border-lavender-500 focus:outline-none focus:ring-2 focus:ring-lavender-200";
 
 export function Field({ label, hint, children, error }: { label: string; hint?: string; error?: string | null; children: (id: string) => ReactNode }) {
   const id = useId();

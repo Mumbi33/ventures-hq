@@ -8,6 +8,7 @@ import {
   CheckSquare, Lightbulb, FolderPlus, Target, LineChart,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { useDailyReminder } from "@/lib/reminders";
 import { FormsProvider, useForms } from "./forms";
 import { VentureIcon } from "./VentureIcon";
 import { Button, Card, Spinner, cn, themeOf } from "./ui";
@@ -124,7 +125,8 @@ function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () => void }
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  const { mode, exitPreview, signOut, session, toasts, dismissToast } = useStore();
+  const { mode, exitPreview, signOut, session, toasts, dismissToast, data } = useStore();
+  useDailyReminder(data, mode === "live");
   const [drawer, setDrawer] = useState(false);
   const [quick, setQuick] = useState(false);
   const pathname = usePathname();
@@ -171,7 +173,7 @@ function Shell({ children }: { children: ReactNode }) {
           </div>
         )}
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-sand bg-cream/90 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-sand bg-cream/90 px-4 pb-3 pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur lg:hidden">
           <Brand />
           <Button variant="ghost" size="icon" aria-label="Open menu" onClick={() => setDrawer(true)}><Menu size={20} /></Button>
         </header>
